@@ -1,0 +1,8 @@
+{# Письмо подтверждения: без персональных данных, кроме имени и адреса получателя. #}
+<p>{{ 'email.verification.greeting'|trans({'%name%': name}) }}</p>
+
+<p>{{ 'email.verification.intro'|trans }}</p>
+
+<p><a href="{{ url }}">{{ 'email.verification.action'|trans }}</a></p>
+
+<p>{{ 'email.verification.footer'|trans }}</p>

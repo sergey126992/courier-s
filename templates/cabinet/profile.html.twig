@@ -1,0 +1,42 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'cabinet.profile.title'|trans }}{% endblock %}
+
+{% block body %}
+    <h1 class="text-xl font-semibold text-ink">{{ 'cabinet.profile.title'|trans }}</h1>
+
+    <div class="mt-3 grid gap-4 md:grid-cols-2">
+        <section class="rounded-ui border border-line bg-surface p-4 shadow-ui">
+            <h2 class="mb-2 text-base font-semibold text-ink">{{ 'cabinet.profile.form'|trans }}</h2>
+
+            {{ form_start(form, { attr: { class: 'flex flex-col gap-3' } }) }}
+                {% for field in form %}
+                    <div class="flex flex-col gap-1">
+                        {{ form_label(field) }}
+                        {{ form_widget(field) }}
+                        {% for error in field.vars.errors %}
+                            <p role="alert" class="text-xs font-medium text-danger">{{ error.message|trans }}</p>
+                        {% endfor %}
+                    </div>
+                {% endfor %}
+                {{ component('ui:button', { type: 'submit', labelKey: 'cabinet.profile.save' }) }}
+            {{ form_end(form) }}
+        </section>
+
+        <section class="rounded-ui border border-line bg-surface p-4 shadow-ui">
+            <h2 class="mb-2 text-base font-semibold text-ink">{{ 'cabinet.profile.current'|trans }}</h2>
+            <dl class="grid grid-cols-2 gap-x-3 gap-y-1 text-sm">
+                <dt class="text-ink-muted">{{ 'cabinet.profile.email'|trans }}</dt>
+                <dd class="text-ink">{{ profile.email }}</dd>
+                <dt class="text-ink-muted">{{ 'cabinet.profile.role'|trans }}</dt>
+                <dd class="text-ink">{{ ('role.' ~ profile.role)|trans }}</dd>
+                <dt class="text-ink-muted">{{ 'cabinet.profile.verified'|trans }}</dt>
+                <dd class="text-ink">{{ (profile.emailVerified ? 'cabinet.profile.yes' : 'cabinet.profile.no')|trans }}</dd>
+            </dl>
+        </section>
+    </div>
+
+    <section class="mt-4 rounded-ui border border-line bg-surface p-4 shadow-ui">
+        {{ component('NotificationPreferences', {}) }}
+    </section>
+{% endblock %}

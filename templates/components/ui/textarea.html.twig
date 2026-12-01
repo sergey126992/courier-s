@@ -1,0 +1,9 @@
+<textarea
+    id="{{ name }}"
+    name="{{ name }}"
+    rows="{{ rows }}"
+    {% if ariaLabelKey is not null %}aria-label="{{ ariaLabelKey|trans }}"{% endif %}
+    {% if required %}required aria-required="true"{% endif %}
+    class="w-full rounded-ui-sm border border-line bg-surface px-3 py-2 text-sm text-ink focus-visible:outline-2 focus-visible:outline-offset-2"
+    {{ attributes }}
+>{{ value }}</textarea>

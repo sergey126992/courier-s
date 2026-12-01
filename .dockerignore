@@ -1,0 +1,13 @@
+# Контекст сборки образа: только исходники и манифесты.
+.git
+.idea
+.serena
+var/cache
+var/log
+vendor
+public/assets
+public/bundles
+node_modules
+.env.local
+.env.*.local
+*.log

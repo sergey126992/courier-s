@@ -1,0 +1,13 @@
+<label class="inline-flex items-center gap-2 text-sm text-ink">
+    <input
+        type="checkbox"
+        id="{{ name }}"
+        name="{{ name }}"
+        value="{{ value }}"
+        class="size-4 rounded border-line text-accent focus-visible:outline-2 focus-visible:outline-offset-2"
+        {% if checked %}checked{% endif %}
+        {% if disabled %}disabled{% endif %}
+        {{ attributes }}
+    />
+    <span>{{ labelKey|trans }}</span>
+</label>

@@ -1,0 +1,138 @@
+# Непрерывная проверка courier-s: манифесты, стиль, типы, границы слоёв,
+# контейнер, миграции и тесты на настоящем PostgreSQL.
+# Локально тот же набор выполняют `composer check` и `make check`.
+name: CI
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Приложение в CI работает в тестовом окружении и ходит в сервисные контейнеры.
+  APP_ENV: test
+  APP_DEBUG: '1'
+  DATABASE_URL: 'postgresql://courier_s:courier_s@127.0.0.1:5432/courier_s_test?serverVersion=18&charset=utf8'
+  REDIS_URL: 'redis://127.0.0.1:6379'
+  LOCK_DSN: 'redis://127.0.0.1:6379'
+  MESSENGER_TRANSPORT_DSN: 'in-memory://'
+  MESSENGER_FAILED_TRANSPORT_DSN: 'in-memory://'
+  MAILER_DSN: 'null://null'
+  MAILER_FROM: 'no-reply@courier-s.local'
+  # Ключи JWT в CI генерируются шагом ниже: в репозитории их нет.
+  JWT_PASSPHRASE: 'courier-s-ci-only-passphrase'
+  # Версия standalone-бинаря Tailwind фиксируется здесь; шаг сборки включится на S9.
+  TAILWIND_BINARY: v3.4.17
+
+jobs:
+  checks:
+    name: Стиль, типы, границы, миграции и тесты
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_DB: courier_s
+          POSTGRES_USER: courier_s
+          POSTGRES_PASSWORD: courier_s
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U courier_s -d courier_s"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 12
+
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 12
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: PHP 8.5 и расширения
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          extensions: pdo_pgsql, intl, sockets, pcntl, zip, redis, mbstring, ctype, iconv
+          coverage: pcov
+          ini-values: memory_limit=512M, opcache.enable_cli=1, date.timezone=Europe/Moscow
+          tools: composer:v2
+
+      - name: Кэш Composer
+        uses: actions/cache@v4
+        with:
+          path: ~/.composer/cache
+          key: composer-${{ runner.os }}-${{ hashFiles('composer.lock') }}
+          restore-keys: composer-${{ runner.os }}-
+
+      - name: Кэш контейнера Symfony
+        uses: actions/cache@v4
+        with:
+          path: var/cache
+          key: symfony-cache-${{ runner.os }}-${{ hashFiles('composer.lock') }}-${{ github.sha }}
+          restore-keys: |
+            symfony-cache-${{ runner.os }}-${{ hashFiles('composer.lock') }}-
+            symfony-cache-${{ runner.os }}-
+
+      - name: Проверка манифестов
+        run: composer validate --strict
+
+      - name: Установка зависимостей
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Ключи JWT
+        # Ключи не хранятся в репозитории: для прогона генерируем пару заново.
+        run: php bin/console lexik:jwt:generate-keypair --skip-if-exists
+
+      - name: Стиль кода
+        run: composer cs:check
+
+      - name: Статический анализ
+        run: composer stan
+
+      - name: Границы слоёв
+        run: composer deptrac
+
+      - name: Прогрев контейнера
+        run: php bin/console cache:warmup
+
+      - name: Синтаксис контейнера, Twig и YAML
+        run: composer lint
+
+      - name: База данных для прогона
+        run: |
+          php bin/console doctrine:database:create --if-not-exists
+          php bin/console doctrine:migrations:migrate --no-interaction --allow-no-migration
+
+      - name: Маппинг совпадает со схемой
+        run: php bin/console doctrine:schema:validate
+
+      - name: Тесты с покрытием
+        # Порогов покрытия пока нет: отчёт пишется в лог, прогон не падает.
+        run: php vendor/bin/phpunit --coverage-text
+
+      # Сборка Tailwind без Node (этап S9).
+      - name: Сборка Tailwind
+        run: php bin/console tailwind:build
+
+      # Выгруженные спецификации API должны совпадать с кодом (пункт 34 плана).
+      # Расхождение без обновления файлов в docs/api ломает пайплайн.
+      - name: Спецификации API актуальны
+        run: |
+          php bin/console api:openapi:export --output=docs/api/openapi.api-platform.json
+          php bin/console nelmio:apidoc:dump --format=json > docs/api/openapi.write.json
+          git diff --exit-code docs/api

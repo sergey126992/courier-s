@@ -1,0 +1,7 @@
+# Локаль по умолчанию — русская, английский — запасной вариант.
+framework:
+    default_locale: ru
+    translator:
+        default_path: '%kernel.project_dir%/translations'
+        fallbacks: ['en']
+        providers:

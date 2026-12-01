@@ -1,0 +1,168 @@
+# Конфигурация прикладного бандла courier-s (секция `courier:`).
+# Значения по умолчанию объявлены в App\DependencyInjection\Configuration,
+# здесь зафиксированы значения конкретного приложения.
+courier:
+    default_locale: ru
+    default_currency: RUB
+    timezone: Europe/Moscow
+    # Срок жизни ссылки и токена восстановления пароля.
+    password_reset_ttl: 3600
+    # Ограничения частоты: лимит попыток и окно на каждый сценарий.
+    rate_limits:
+        login_ip:
+            limit: 10
+            interval: '15 minutes'
+        login_email:
+            limit: 5
+            interval: '15 minutes'
+        password_forgot:
+            limit: 3
+            interval: '15 minutes'
+        email_resend:
+            limit: 3
+            interval: '1 hour'
+        estimate:
+            limit: 60
+            interval: '1 minute'
+        orders_create:
+            limit: 30
+            interval: '1 minute'
+        tracking_points:
+            limit: 120
+            interval: '1 minute'
+        courier_location:
+            limit: 120
+            interval: '1 minute'
+        public_tracking:
+            limit: 60
+            interval: '1 minute'
+        reports_read:
+            limit: 30
+            interval: '1 minute'
+    # Заказы (ЧТЗ «География и заказы», разделы 4.4 и 8.2).
+    orders:
+        # Допуск расхождения часов для момента заявки (FR-ORD-113).
+        requested_at_tolerance: 300
+        list:
+            default_limit: 20
+            max_limit: 100
+    # Ключи идемпотентности: срок хранения результата (FR-ORD-112).
+    idempotency:
+        ttl: 86400
+    # География: локальный провайдер расстояний (ЧТЗ «География и заказы», раздел 4.3).
+    geography:
+        distance:
+            # Во сколько раз маршрут длиннее прямой линии.
+            detour_factor: 1.25
+            # Время жизни кэша расстояний; по умолчанию один час.
+            cache_ttl: 3600
+            # Знаков после запятой в ключе кэша: четыре — это примерно 11 метров.
+            cache_precision: 4
+            # Сколько секунд ждать блокировку расчёта одной пары координат.
+            lock_wait_seconds: 2.0
+    # Журнал исходящих событий: пачка публикации, повторы и пороги лага для /health.
+    outbox:
+        batch_size: 100
+        max_attempts: 10
+        retry_backoff_seconds: 30
+        lag_degraded_seconds: 60
+        lag_fail_seconds: 300
+    # Журнал входящих сообщений: отметки хранятся неделю.
+    inbox:
+        ttl: 604800
+    # Сервис оповещений: шина событий, имена топологии и служебный API (пункт 36 плана).
+    # Значения приходят из env; имена совпадают с профилем compose notifications-s,
+    # поэтому сообщения стенда courier-s не смешиваются с Laravel-версией.
+    notifications:
+        # Сетевые вызовы сервиса (API и прокси экрана настроек) выполняются,
+        # только когда уведомления включены в окружении.
+        enabled: '%env(bool:NOTIFICATIONS_ENABLED)%'
+        amqp_url: '%env(AMQP_URL)%'
+        exchange: '%env(NOTIFICATIONS_EXCHANGE)%'
+        dlx_exchange: '%env(NOTIFICATIONS_DLX_EXCHANGE)%'
+        dlq_queue: '%env(NOTIFICATIONS_DLQ_QUEUE)%'
+        streams:
+            orders: '%env(NOTIFICATIONS_ORDERS_STREAM)%'
+            contacts: '%env(NOTIFICATIONS_CONTACTS_STREAM)%'
+            notifications: '%env(NOTIFICATIONS_NOTIFICATIONS_STREAM)%'
+        # Таблица «префикс типа события=домен» через запятую, как у сервиса оповещений.
+        routing: '%env(NOTIFICATIONS_ROUTING)%'
+        # Контракты событий: тот же каталог, что монтируется compose только для чтения.
+        contracts_path: '%env(NOTIFICATIONS_CONTRACTS_PATH)%'
+        api:
+            base_url: '%env(NOTIFICATIONS_API_BASE_URL)%'
+            token: '%env(NOTIFICATIONS_API_TOKEN)%'
+            # Таймаут одного вызова и число повторов при транспорте или 5xx.
+            timeout: '%env(float:NOTIFICATIONS_API_TIMEOUT)%'
+            retries: '%env(int:NOTIFICATIONS_API_RETRIES)%'
+        # Обратные события: свой обмен, durable-очередь и привязка `notifications.#`.
+        outcomes:
+            exchange: '%env(NOTIFICATIONS_OUTCOMES_EXCHANGE)%'
+            queue: '%env(NOTIFICATIONS_OUTCOMES_QUEUE)%'
+            binding: '%env(NOTIFICATIONS_OUTCOMES_BINDING)%'
+    # Трекинг (ЧТЗ «Диспетчеризация и трекинг», разделы 4.6–4.7).
+    tracking:
+        # Допустимое опережение часов курьера для времени геоточки.
+        recorded_at_tolerance: 60
+        # Время жизни кэша последней позиции.
+        cache_ttl: 15
+        # Срок жизни публичной ссылки трекинга (часы).
+        link_ttl_hours: 168
+        # Кэш публичного ответа: 10 секунд с разбросом.
+        public_cache_ttl: 10
+    # Отчёты (ЧТЗ «Отчёты и производительность», разделы 4.7 и 8.3).
+    reporting:
+        # Валюта отчёта: из данных не вычисляется, задана настройкой.
+        currency: RUB
+        # Предельная длительность периода отчёта в днях.
+        max_period_days: 366
+        # Размер набора для замеров планов выполнения (пункт 29 плана).
+        benchmark_orders: 100000
+    # Диспетчеризация (ЧТЗ «Диспетчеризация и трекинг», разделы 4.3 и 8.2).
+    dispatch:
+        # Правило подбора по умолчанию: nearest | least_loaded | best_eta.
+        strategy: nearest
+        candidates_limit: 10
+    # Параметры расчёта стоимости и срока доставки (ЧТЗ «Расчёт стоимости и ETA»).
+    pricing:
+        peak_hours:
+            - '07:00-10:00'
+            - '17:00-20:00'
+        transports:
+            on_foot:
+                max_weight_grams: 3000
+                max_radius_km: 2.0
+                base_rate_minor: 9900
+                rate_per_km_minor: 2000
+                handling_minutes: 10
+                speed_km_h: 4.5
+                peak_surcharge: 0.0
+            light:
+                max_weight_grams: 15000
+                max_radius_km: 7.0
+                base_rate_minor: 14900
+                rate_per_km_minor: 2500
+                handling_minutes: 7
+                speed_km_h: 12.0
+                peak_surcharge: 0.10
+                kind_speeds:
+                    bicycle: 15.0
+                    scooter: 12.0
+                    e_scooter: 18.0
+                    e_bike: 20.0
+            car:
+                max_weight_grams: 100000
+                max_radius_km: 20.0
+                base_rate_minor: 24900
+                rate_per_km_minor: 3500
+                handling_minutes: 5
+                speed_km_h: 25.0
+                peak_speed_km_h: 18.0
+                peak_surcharge: 0.15
+                parking_fee_minor: 5000
+    # Демонстрационные данные (пункт 38 плана): пароль учётных записей и окружения.
+    # Пароль известен из README и тестов и секретом не является; вне перечисленных
+    # окружений команда `courier:demo-data` отказывается работать.
+    demo:
+        password: password
+        environments: [dev, test]

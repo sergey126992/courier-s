@@ -1,0 +1,80 @@
+parameters:
+    # Имя пула со списком отозванных токенов: разный в dev/prod и в тестах.
+    app.jwt_blocklist_pool: cache.jwt_blocklist
+
+framework:
+    cache:
+        # Unique name of your app: used to compute stable namespaces for cache keys.
+        #prefix_seed: your_vendor_name/app_name
+
+        # The "app" cache stores to the filesystem by default.
+        # The data in this cache should persist between deploys.
+        # Other options include:
+
+        # Redis
+        #app: cache.adapter.redis
+        #default_redis_provider: redis://localhost
+
+        # APCu (not recommended with heavy random-write workloads as memory fragmentation can cause perf issues)
+        #app: cache.adapter.apcu
+
+        # Namespaced pools use the above "app" backend by default
+        pools:
+            # Список отозванных JWT (jti) до истечения срока токена.
+            cache.jwt_blocklist:
+                adapter: cache.adapter.redis
+                provider: '%env(REDIS_URL)%'
+                default_lifetime: 0
+            # Счётчики ограничения частоты: общие для всех воркеров.
+            cache.rate_limiter:
+                adapter: cache.adapter.redis
+                provider: '%env(REDIS_URL)%'
+                default_lifetime: 0
+            # Кэш расстояний между парами координат: общий для воркеров и
+            # переживает перезапуск, поэтому повторный расчёт не идёт в провайдер.
+            cache.geography_distance:
+                adapter: cache.adapter.redis
+                provider: '%env(REDIS_URL)%'
+                default_lifetime: 0
+            # Кэш последней позиции: помечен тегами заказа, курьера и назначения,
+            # поэтому одна новая точка сбрасывает только связанные записи.
+            cache.tracking_position:
+                adapter: cache.adapter.redis
+                provider: '%env(REDIS_URL)%'
+                default_lifetime: 0
+                tags: true
+            # Публичный ответ трекинга: 10 секунд с разбросом, тег заказа
+            # сбрасывается при смене статуса (FR-TRK-137).
+            cache.public_tracking:
+                adapter: cache.adapter.redis
+                provider: '%env(REDIS_URL)%'
+                default_lifetime: 0
+                tags: true
+
+when@test:
+    parameters:
+        # В тестах Redis не нужен: список отозванных токенов живёт в файловом кэше.
+        app.jwt_blocklist_pool: app.cache.jwt_blocklist_filesystem
+    framework:
+        cache:
+            pools:
+                # Счётчики лимитов в тестах — в памяти процесса: тест сам
+                # задаёт число попыток и не зависит от внешнего хранилища.
+                cache.rate_limiter:
+                    adapter: cache.adapter.array
+                # Кэш расстояний в тестах тоже в памяти: тест проверяет
+                # попадание в кэш, а не состояние внешнего хранилища.
+                cache.tracking_position:
+                    adapter: cache.adapter.array
+                    tags: true
+                cache.public_tracking:
+                    adapter: cache.adapter.array
+                    tags: true
+                cache.geography_distance:
+                    adapter: cache.adapter.array
+    services:
+        # Обычный (не сбрасываемый между запросами) пул: так тест выхода
+        # проверяет реальный отзыв токена, а не только код ответа.
+        app.cache.jwt_blocklist_filesystem:
+            class: Symfony\Component\Cache\Adapter\FilesystemAdapter
+            arguments: ['jwt_blocklist', 0, '%kernel.project_dir%/var/jwt_blocklist']

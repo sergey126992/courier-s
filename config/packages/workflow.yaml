@@ -1,0 +1,91 @@
+# Правила смены статусов заказа (ЧТЗ 5.2, FR-ORD-122).
+#
+# Таблица переходов живёт здесь, а не в доменном классе: маршрутизацию и guards
+# выполняет Workflow. Домен при этом сохраняет инвариант пары и бросает
+# доменное исключение — расхождение конфигурации и домена ловится тестом.
+framework:
+    workflows:
+        order:
+            type: state_machine
+            audit_trail:
+                enabled: true
+            # Статус хранится на записи хранения: единственная точка записи — setOrderStatus.
+            marking_store:
+                type: method
+                property: orderStatus
+            supports:
+                - App\Infrastructure\Persistence\Doctrine\Entity\Order\OrderRecord
+            initial_marking: created
+            places:
+                - created
+                - assigned
+                - accepted
+                - picked_up
+                - delivered
+                - closed
+                - cancelled
+                - failed
+            transitions:
+                assign:
+                    from: created
+                    to: assigned
+                accept:
+                    from: assigned
+                    to: accepted
+                pick_up:
+                    from: accepted
+                    to: picked_up
+                deliver:
+                    from: picked_up
+                    to: delivered
+                close:
+                    from: delivered
+                    to: closed
+                fail:
+                    from: picked_up
+                    to: failed
+                # Отмена возможна только до забора посылки (FR-ORD-124).
+                cancel:
+                    from: [created, assigned, accepted]
+                    to: cancelled
+                # Возврат в работу после неудачной попытки (этап M5).
+                reopen:
+                    from: failed
+                    to: created
+
+        # Этапы назначения (FR-DSP-141…150). Порядок совпадает с машиной
+        # состояний заказа: недопустимый шаг отклоняется, повтор применённого
+        # действия статус не меняет и второй записи истории не создаёт.
+        assignment:
+            type: state_machine
+            audit_trail:
+                enabled: true
+            marking_store:
+                type: method
+                property: assignmentStatus
+            supports:
+                - App\Infrastructure\Persistence\Doctrine\Entity\Dispatch\AssignmentRecord
+            initial_marking: assigned
+            places:
+                - assigned
+                - accepted
+                - picked_up
+                - delivered
+                - failed
+                - cancelled
+            transitions:
+                accept:
+                    from: assigned
+                    to: accepted
+                pick_up:
+                    from: accepted
+                    to: picked_up
+                deliver:
+                    from: picked_up
+                    to: delivered
+                fail:
+                    from: picked_up
+                    to: failed
+                cancel:
+                    from: [assigned, accepted]
+                    to: cancelled

@@ -1,0 +1,14 @@
+# Настройки безопасности только для разработки.
+#
+# Демонстрация ролей: администратор может переключаться на другого пользователя
+# через параметр `?_switch_user=<email>`. В prod и test переключения нет:
+# роль ROLE_ALLOWED_TO_SWITCH там никому не выдаётся.
+security:
+    role_hierarchy:
+        ROLE_ADMIN: [ROLE_ALLOWED_TO_SWITCH]
+
+    firewalls:
+        main:
+            switch_user:
+                role: ROLE_ALLOWED_TO_SWITCH
+                parameter: _switch_user

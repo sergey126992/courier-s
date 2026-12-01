@@ -1,0 +1,8 @@
+<button
+    type="{{ type }}"
+    class="inline-flex items-center justify-center gap-2 rounded-ui border border-transparent font-medium transition-colors {{ this.variantClasses }} {{ this.sizeClasses }}{% if block %} w-full{% endif %} disabled:cursor-not-allowed disabled:opacity-50"
+    {% if disabled %}disabled{% endif %}
+    {{ attributes }}
+>
+    {%- if labelKey is not null -%}{{ labelKey|trans }}{%- else -%}{{ content|default('')|raw }}{%- endif -%}
+</button>

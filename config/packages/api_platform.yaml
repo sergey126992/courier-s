@@ -1,0 +1,18 @@
+api_platform:
+    title: Курьерская служба
+    version: 1.0.0
+    defaults:
+        stateless: true
+        cache_headers:
+            vary: ['Content-Type', 'Authorization', 'Origin']
+    # Клиенты интерфейса получают обычный JSON; JSON-LD остаётся форматом
+    # по умолчанию для описания коллекций.
+    formats:
+        jsonld: ['application/ld+json']
+        json: ['application/json']
+    # Ресурсы чтения живут в Infrastructure: API Platform — деталь доставки,
+    # домен и сценарии о нём не знают (ADR-0004).
+    mapping:
+        paths:
+            - '%kernel.project_dir%/src/Infrastructure/ApiPlatform/Resource'
+            - '%kernel.project_dir%/src/ApiResource'

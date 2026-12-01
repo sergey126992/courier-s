@@ -1,0 +1,72 @@
+# Границы слоёв. Смысл правил — раздел 6 идеи: домен не знает фреймворка,
+# Application не знает HTTP и Twig, Infrastructure не знает Presentation.
+deptrac:
+    paths:
+        - ./src
+    exclude_files:
+        # Ядро приложения и DI-обвязка живут вне слоёв.
+        - '#^src/Kernel\.php$#'
+
+    layers:
+        - name: Domain
+          collectors:
+              - type: classNameRegex
+                value: '#^App\\Domain\\#'
+        - name: Application
+          collectors:
+              - type: classNameRegex
+                value: '#^App\\Application\\#'
+        - name: Infrastructure
+          collectors:
+              - type: classNameRegex
+                value: '#^App\\Infrastructure\\#'
+        - name: Presentation
+          collectors:
+              - type: classNameRegex
+                value: '#^App\\Presentation\\#'
+        - name: Symfony
+          collectors:
+              - type: classNameRegex
+                value: '#^Symfony\\#'
+        - name: Doctrine
+          collectors:
+              - type: classNameRegex
+                value: '#^Doctrine\\#'
+        - name: Psr
+          collectors:
+              - type: classNameRegex
+                value: '#^Psr\\#'
+        - name: Twig
+          collectors:
+              - type: classNameRegex
+                value: '#^Twig\\#'
+
+    ruleset:
+        # Домен — чистый PHP: никаких внешних зависимостей, только свои классы.
+        Domain: ~
+
+        # Сценарии знают домен и интерфейсы. Doctrine разрешён только для
+        # границы транзакций (EntityManager::wrapInTransaction), HTTP и Twig — нет.
+        Application:
+            - Domain
+            - Doctrine
+            # PSR-11: ленивый локатор стратегий — контракт PSR, а не Symfony.
+            - Psr
+
+        # Инфраструктура реализует доменные интерфейсы: ей доступны фреймворк,
+        # ORM и PSR, но не Presentation.
+        Infrastructure:
+            - Domain
+            - Application
+            - Symfony
+            - Doctrine
+            - Psr
+
+        # Presentation работает со сценариями и доменом, но не с реализациями
+        # инфраструктуры.
+        Presentation:
+            - Domain
+            - Application
+            - Symfony
+            - Psr
+            - Twig

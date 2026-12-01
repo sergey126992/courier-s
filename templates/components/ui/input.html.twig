@@ -1,0 +1,14 @@
+{% set fieldId = id ?? name %}
+<input
+    id="{{ fieldId }}"
+    name="{{ name }}"
+    type="{{ type }}"
+    {% if value is not null %}value="{{ value }}"{% endif %}
+    {% if placeholderKey is not null %}placeholder="{{ placeholderKey|trans }}"{% endif %}
+    {% if ariaLabelKey is not null %}aria-label="{{ ariaLabelKey|trans }}"{% endif %}
+    {% if describedBy is not null %}aria-describedby="{{ describedBy }}"{% endif %}
+    {% if invalid %}aria-invalid="true"{% endif %}
+    {% if required %}required aria-required="true"{% endif %}
+    class="w-full rounded-ui-sm border px-3 py-2 text-sm text-ink placeholder:text-ink-muted focus-visible:outline-2 focus-visible:outline-offset-2 {{ this.inputClasses }}"
+    {{ attributes }}
+/>

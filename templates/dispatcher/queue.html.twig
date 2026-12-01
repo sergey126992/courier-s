@@ -1,0 +1,27 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'dispatcher.queue.title'|trans }}{% endblock %}
+
+{% block body %}
+    <h1 class="text-xl font-semibold text-ink">{{ 'dispatcher.queue.title'|trans }}</h1>
+    <p class="mb-4 text-sm text-ink-muted">{{ 'dispatcher.queue.description'|trans }}</p>
+
+    <div class="grid gap-4 lg:grid-cols-2">
+        <section class="rounded-ui border border-line bg-surface p-4 shadow-ui">
+            <h2 class="mb-2 text-base font-semibold text-ink">{{ 'dispatcher.queue.title'|trans }}</h2>
+            {{ component('DispatcherQueue', {}) }}
+        </section>
+
+        <div class="flex flex-col gap-4">
+            {% if orderId is not null %}
+                <section class="rounded-ui border border-line bg-surface p-4 shadow-ui">
+                    <h2 class="mb-2 text-base font-semibold text-ink">{{ 'dispatcher.order.title'|trans }}</h2>
+                    {{ component('OrderCard', { orderId: orderId }) }}
+                </section>
+            {% endif %}
+
+            {{ component('NotificationPreferences', {}) }}
+            {{ component('AddressAutocomplete', {}) }}
+        </div>
+    </div>
+{% endblock %}

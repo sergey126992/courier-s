@@ -1,0 +1,10 @@
+-- Удаление набора замеров (пункт 29 плана): заказы, вручения, смены, служебные пользователи.
+DELETE FROM order_status_history WHERE order_id IN (SELECT id FROM orders WHERE sender_id = 'b0000000-0000-4000-8000-000000000001');
+DELETE FROM assignments WHERE order_id IN (SELECT id FROM orders WHERE sender_id = 'b0000000-0000-4000-8000-000000000001');
+DELETE FROM tracking_points WHERE order_id IN (SELECT id FROM orders WHERE sender_id = 'b0000000-0000-4000-8000-000000000001');
+DELETE FROM order_status_history WHERE author_id = 'b0000000-0000-4000-8000-000000000002';
+DELETE FROM courier_shifts WHERE courier_id = 'b0000000-0000-4000-8000-000000000002';
+DELETE FROM orders WHERE sender_id = 'b0000000-0000-4000-8000-000000000001';
+DELETE FROM courier_profiles WHERE user_id = 'b0000000-0000-4000-8000-000000000002';
+DELETE FROM zones WHERE id = 'b0000000-0000-4000-8000-000000000003';
+DELETE FROM users WHERE id IN ('b0000000-0000-4000-8000-000000000001', 'b0000000-0000-4000-8000-000000000002');

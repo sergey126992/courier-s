@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="{{ app.request.locale }}" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ 'tracking.public.title'|trans }}</title>
+    <link rel="stylesheet" href="{{ asset('styles/app.css') }}">
+    <style>
+        :root { color-scheme: light dark; }
+        body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--ui-bg); color: var(--ui-ink); }
+        main { max-width: 34rem; margin: 0 auto; padding: 1.5rem; }
+        .card { background: var(--ui-surface); border-radius: 1rem; padding: 1.5rem; box-shadow: var(--ui-shadow); }
+        .status { font-size: 1.5rem; font-weight: 600; margin: 0 0 .5rem; }
+        dl { display: grid; grid-template-columns: max-content 1fr; gap: .5rem 1rem; margin: 1.25rem 0 0; }
+        dt { color: var(--ui-ink-muted); }
+        dd { margin: 0; font-variant-numeric: tabular-nums; }
+        .footnote { margin-top: 1.25rem; font-size: .875rem; color: var(--ui-ink-muted); }
+        @media (prefers-color-scheme: dark) {
+            body { background: var(--ui-bg); color: var(--ui-ink); }
+            .card { background: var(--ui-surface); box-shadow: none; }
+            dt, .footnote { color: var(--ui-ink-muted); }
+        }
+    </style>
+</head>
+<body>
+<main>
+    <div class="card">
+        <p class="status">{{ tracking.statusLabel }}</p>
+        <dl>
+            {% if tracking.etaAt %}
+                <dt>{{ 'tracking.public.eta'|trans }}</dt>
+                <dd>{{ tracking.etaAt|date('d.m.Y H:i') }}</dd>
+            {% endif %}
+            <dt>{{ 'tracking.public.district'|trans }}</dt>
+            <dd>{{ tracking.district }}</dd>
+            <dt>{{ 'tracking.public.updated_at'|trans }}</dt>
+            <dd>{{ tracking.updatedAt|date('d.m.Y H:i') }}</dd>
+        </dl>
+        <p class="footnote">{{ 'tracking.public.footnote'|trans }}</p>
+    </div>
+</main>
+</body>
+</html>

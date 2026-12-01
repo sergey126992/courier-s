@@ -1,0 +1,21 @@
+<nav aria-label="{{ 'ui.pagination.label'|trans }}" class="flex items-center justify-between gap-3">
+    {% if prevUrl is not null %}
+        <a href="{{ prevUrl }}" rel="prev" class="inline-flex items-center gap-1 rounded-ui-sm border border-line px-3 py-1.5 text-sm text-accent hover:bg-accent-soft">
+            {{ 'ui.pagination.prev'|trans }}
+        </a>
+    {% else %}
+        <span aria-hidden="true"></span>
+    {% endif %}
+
+    {% if limit is not null %}
+        <span class="text-xs text-ink-muted">{{ 'ui.pagination.limit'|trans({'%limit%': limit}) }}</span>
+    {% endif %}
+
+    {% if nextUrl is not null %}
+        <a href="{{ nextUrl }}" rel="next" class="inline-flex items-center gap-1 rounded-ui-sm border border-line px-3 py-1.5 text-sm text-accent hover:bg-accent-soft">
+            {{ 'ui.pagination.next'|trans }}
+        </a>
+    {% else %}
+        <span aria-hidden="true"></span>
+    {% endif %}
+</nav>

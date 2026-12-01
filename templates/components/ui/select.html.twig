@@ -1,0 +1,13 @@
+<select
+    id="{{ name }}"
+    name="{{ name }}"
+    {% if ariaLabelKey is not null %}aria-label="{{ ariaLabelKey|trans }}"{% endif %}
+    {% if invalid %}aria-invalid="true"{% endif %}
+    {% if required %}required aria-required="true"{% endif %}
+    class="w-full rounded-ui-sm border border-line bg-surface px-3 py-2 text-sm text-ink focus-visible:outline-2 focus-visible:outline-offset-2"
+    {{ attributes }}
+>
+    {% for optionValue, optionLabelKey in options %}
+        <option value="{{ optionValue }}" {% if value is not null and value == optionValue %}selected{% endif %}>{{ optionLabelKey|trans }}</option>
+    {% endfor %}
+</select>

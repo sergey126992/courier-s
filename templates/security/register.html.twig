@@ -1,0 +1,20 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'auth.register.title'|trans }}{% endblock %}
+
+{% block body %}
+    <h1>{{ 'auth.register.title'|trans }}</h1>
+
+    {{ form_start(form) }}
+        {{ form_row(form.name) }}
+        {{ form_row(form.email) }}
+        {{ form_row(form.plainPassword.first) }}
+        {{ form_row(form.plainPassword.second) }}
+        {{ form_row(form.phone) }}
+        {{ form_row(form.company) }}
+
+        <button class="mt-2 inline-flex items-center justify-center rounded-ui border border-transparent bg-accent px-4 py-2 text-sm font-medium text-accent-ink hover:opacity-90" type="submit">{{ 'auth.register.submit'|trans }}</button>
+    {{ form_end(form) }}
+
+    <p><a href="{{ path('app_login') }}">{{ 'auth.register.link_login'|trans }}</a></p>
+{% endblock %}

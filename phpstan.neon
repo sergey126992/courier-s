@@ -1,0 +1,21 @@
+includes:
+    - vendor/phpstan/phpstan-symfony/extension.neon
+    - vendor/phpstan/phpstan-doctrine/extension.neon
+    - vendor/phpstan/phpstan-doctrine/rules.neon
+
+parameters:
+    level: 8
+    paths:
+        - bin
+        - config
+        - public
+        - src
+    excludePaths:
+        - var/*
+        - migrations/*
+        - config/reference.php
+    symfony:
+        # Файл создаётся командой `bin/console cache:warmup` в dev-окружении.
+        containerXmlPath: var/cache/dev/App_KernelDevDebugContainer.xml
+    doctrine:
+        objectManagerLoader: tests/object-manager.php

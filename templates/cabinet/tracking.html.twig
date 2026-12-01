@@ -1,0 +1,33 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'cabinet.tracking.title'|trans }} {{ order.number }}{% endblock %}
+
+{% block body %}
+    <h1 class="text-xl font-semibold text-ink">{{ 'cabinet.tracking.title'|trans }} {{ order.number }}</h1>
+    <p class="mb-3 text-sm text-ink-muted">
+        {{ 'cabinet.tracking.status'|trans }}: {{ ('order_status.' ~ order.status.value)|trans }}
+        {% if view is not null %}
+            · {{ 'cabinet.tracking.eta'|trans }}: {{ view.remainingEtaMinutes ?? view.etaMinutes }} {{ 'cabinet.tracking.minutes'|trans }}
+        {% endif %}
+    </p>
+
+    <section class="rounded-ui border border-line bg-surface p-4 shadow-ui">
+        <h2 class="mb-2 text-base font-semibold text-ink">{{ 'cabinet.tracking.points'|trans }}</h2>
+
+        {% if view is null or view.points is empty %}
+            {{ component('ui:empty_state', { titleKey: 'cabinet.tracking.empty', descriptionKey: 'cabinet.tracking.empty_hint' }) }}
+        {% else %}
+            <twig:ui:scroll_area maxHeight="lg" ariaLabelKey="cabinet.tracking.points">
+                <ol class="flex flex-col gap-1 text-xs">
+                    {% for point in view.points %}
+                        <li class="text-ink">{{ point.recordedAt|date('d.m.Y H:i') }} — {{ point.latitude }}, {{ point.longitude }}</li>
+                    {% endfor %}
+                </ol>
+            </twig:ui:scroll_area>
+        {% endif %}
+    </section>
+
+    <p class="mt-4">
+        <a href="{{ path('app_cabinet_order', { id: order.id }) }}" class="text-sm text-accent hover:underline">{{ 'cabinet.tracking.back'|trans }}</a>
+    </p>
+{% endblock %}

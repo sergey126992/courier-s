@@ -1,0 +1,57 @@
+doctrine:
+    dbal:
+        url: '%env(resolve:DATABASE_URL)%'
+        # Технические объекты, которые ведёт не ORM: последовательность номеров
+        # заказов и журнал ключей идемпотентности (атомарный upsert через DBAL).
+        # Исключаем их из сравнения схемы, иначе валидатор предложит их удалить.
+        # Журналы Outbox/Inbox ведутся DBAL-запросами, маппинга у них нет.
+        # Последовательности псевдоидентификаторов оповещений тоже ведутся базой
+        # (DEFAULT notifier_id), поэтому сравнение схемы их не трогает.
+        schema_filter: '~^(?!order_number_seq$)(?!user_notifier_seq$)(?!order_notifier_seq$)(?!assignment_notifier_seq$)(?!idempotency_keys$)(?!outbox_messages$)(?!inbox_messages$)(?!notification_deliveries$)~'
+
+        # IMPORTANT: You MUST configure your server version,
+        # either here or in the DATABASE_URL env var (see .env file)
+        #server_version: '16'
+
+        profiling_collect_backtrace: '%kernel.debug%'
+    orm:
+        validate_xml_mapping: true
+        naming_strategy: doctrine.orm.naming_strategy.underscore
+        identity_generation_preferences:
+            Doctrine\DBAL\Platforms\PostgreSQLPlatform: identity
+        auto_mapping: true
+        mappings:
+            # Сущности хранения отделены от домена (раздел 6 идеи).
+            App:
+                type: attribute
+                is_bundle: false
+                dir: '%kernel.project_dir%/src/Infrastructure/Persistence/Doctrine/Entity'
+                prefix: 'App\Infrastructure\Persistence\Doctrine\Entity'
+
+when@test:
+    doctrine:
+        dbal:
+            # Имя тестовой базы задаётся целиком в .env.test (courier_s_test):
+            # суффикс здесь не нужен, иначе база называлась бы courier_s_test_test.
+            profiling_collect_backtrace: false
+            # Тесты считают число SQL-операторов (FR-RPT-161, FR-RPT-172):
+            # сборщик профилировщика отдаёт выполненные запросы.
+            profiling: true
+
+when@prod:
+    doctrine:
+        orm:
+            query_cache_driver:
+                type: pool
+                pool: doctrine.system_cache_pool
+            result_cache_driver:
+                type: pool
+                pool: doctrine.result_cache_pool
+
+    framework:
+        cache:
+            pools:
+                doctrine.result_cache_pool:
+                    adapter: cache.app
+                doctrine.system_cache_pool:
+                    adapter: cache.system

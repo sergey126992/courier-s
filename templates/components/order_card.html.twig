@@ -1,0 +1,69 @@
+{% set order = this.order %}
+{% set history = this.history %}
+{% set candidates = this.candidates %}
+{% set candidatesLoaded = this.candidatesLoaded %}
+{% set cardErrorKey = this.errorKey %}
+<twig:ui:card titleKey="dispatcher.order.title">
+    <div class="flex flex-col gap-3">
+        {% if order is null %}
+            {{ component('ui:empty_state', { titleKey: 'dispatcher.order.not_found' }) }}
+        {% else %}
+            <dl class="grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
+                <dt class="text-ink-muted">{{ 'dispatcher.order.number'|trans }}</dt>
+                <dd class="text-ink">{{ order.number }}</dd>
+                <dt class="text-ink-muted">{{ 'dispatcher.order.status'|trans }}</dt>
+                <dd>{{ component('ui:status_badge', { status: order.status.value }) }}</dd>
+                <dt class="text-ink-muted">{{ 'dispatcher.order.transport'|trans }}</dt>
+                <dd class="text-ink">{{ ('transport.' ~ order.transport.value)|trans }}</dd>
+            </dl>
+
+            {% if cardErrorKey is not null %}
+                {{ component('ui:alert', { tone: 'danger', messageKey: cardErrorKey }) }}
+            {% endif %}
+
+            <div class="flex flex-wrap gap-2">
+                <button type="button" data-action="live#action" data-live-action-param="loadCandidates" class="rounded-ui-sm border border-line px-3 py-1.5 text-sm text-accent hover:bg-accent-soft">
+                    {{ 'dispatcher.order.candidates'|trans }}
+                </button>
+                <button type="button" data-action="live#action" data-live-action-param="assign" class="rounded-ui-sm bg-accent px-3 py-1.5 text-sm text-accent-ink">
+                    {{ 'dispatcher.order.assign_auto'|trans }}
+                </button>
+                <button type="button" data-action="live#action" data-live-action-param="reassign" class="rounded-ui-sm border border-line px-3 py-1.5 text-sm text-ink">
+                    {{ 'dispatcher.order.reassign'|trans }}
+                </button>
+            </div>
+
+            {% if candidatesLoaded %}
+                {% if candidates is empty %}
+                    {{ component('ui:empty_state', { titleKey: 'dispatcher.order.no_candidates' }) }}
+                {% else %}
+                    <ul class="flex flex-col gap-1">
+                        {% for candidate in candidates %}
+                            <li class="flex items-center justify-between gap-2 rounded-ui-sm border border-line px-2 py-1 text-xs">
+                                <span class="text-ink">{{ candidate.courier_id }}</span>
+                                <span class="text-ink-muted">{{ candidate.transport }}</span>
+                                <button type="button" data-action="live#action" data-live-action-param="assign" data-live-courier-id-param="{{ candidate.courier_id }}" class="text-accent">
+                                    {{ 'dispatcher.order.assign_courier'|trans }}
+                                </button>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                {% endif %}
+            {% endif %}
+
+            <div>
+                <h3 class="mb-1 text-sm font-semibold text-ink">{{ 'dispatcher.order.history'|trans }}</h3>
+                <twig:ui:scroll_area maxHeight="sm" ariaLabelKey="dispatcher.order.history">
+                    <ol class="flex flex-col gap-1 text-xs">
+                        {% for entry in history %}
+                            <li class="flex items-center gap-2">
+                                <span class="text-ink-muted">{{ entry.occurred_at }}</span>
+                                {{ component('ui:status_badge', { status: entry.to }) }}
+                            </li>
+                        {% endfor %}
+                    </ol>
+                </twig:ui:scroll_area>
+            </div>
+        {% endif %}
+    </div>
+</twig:ui:card>

@@ -1,0 +1,6 @@
+<div role="status" aria-live="{{ this.liveMode }}" class="rounded-ui border px-3 py-2 text-sm {{ this.toneClasses }}">
+    {% if titleKey is not null %}
+        <p class="font-semibold">{{ titleKey|trans }}</p>
+    {% endif %}
+    <p>{{ messageKey|trans }}</p>
+</div>

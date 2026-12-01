@@ -1,0 +1,58 @@
+<div class="flex flex-col gap-3" data-loading="addAttribute(aria-busy)">
+    <div class="flex flex-wrap items-end gap-3">
+        <div class="flex flex-col gap-1">
+            <label for="queue-status" class="text-xs font-medium text-ink-muted">{{ 'dispatcher.queue.filter'|trans }}</label>
+            <select id="queue-status" data-model="status" class="rounded-ui-sm border border-line bg-surface px-3 py-2 text-sm text-ink">
+                <option value="">{{ 'dispatcher.queue.all'|trans }}</option>
+                {% for status in ['created', 'assigned', 'accepted', 'picked_up'] %}
+                    <option value="{{ status }}">{{ ('order_status.' ~ status)|trans }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="flex flex-col gap-1">
+            <label for="queue-from" class="text-xs font-medium text-ink-muted">{{ 'dispatcher.queue.from'|trans }}</label>
+            <input id="queue-from" type="date" data-model="from" class="rounded-ui-sm border border-line bg-surface px-3 py-2 text-sm text-ink" />
+        </div>
+
+        <div class="flex flex-col gap-1">
+            <label for="queue-to" class="text-xs font-medium text-ink-muted">{{ 'dispatcher.queue.to'|trans }}</label>
+            <input id="queue-to" type="date" data-model="to" class="rounded-ui-sm border border-line bg-surface px-3 py-2 text-sm text-ink" />
+        </div>
+
+        <button type="button" data-action="live#action" data-live-action-param="refresh" class="rounded-ui-sm border border-line px-3 py-2 text-sm text-accent hover:bg-accent-soft">
+            {{ 'dispatcher.queue.refresh'|trans }}
+        </button>
+    </div>
+
+    {% if errorKey is not null %}
+        {{ component('ui:alert', { tone: 'danger', messageKey: errorKey }) }}
+    {% endif %}
+
+    {% set orders = this.orders %}
+    {% if orders is empty %}
+        {{ component('ui:empty_state', { titleKey: 'dispatcher.queue.empty', descriptionKey: 'dispatcher.queue.empty_hint' }) }}
+    {% else %}
+        <ul class="flex flex-col gap-2">
+            {% for order in orders %}
+                <li class="flex flex-wrap items-center justify-between gap-3 rounded-ui-sm border border-line bg-surface px-3 py-2">
+                    <span class="text-sm font-semibold text-ink">{{ order.number }}</span>
+                    {{ component('ui:status_badge', { status: order.status.value }) }}
+                    <span class="text-xs text-ink-muted">{{ ('transport.' ~ order.transport)|trans }}</span>
+                    <span class="text-sm text-ink">{{ order.priceAmount }} {{ order.priceCurrency }}</span>
+                    <span class="text-xs text-ink-muted">{{ order.createdAt|date('d.m H:i') }}</span>
+                    <button type="button" data-action="live#action" data-live-action-param="assign" data-live-order-id-param="{{ order.id }}" class="rounded-ui-sm bg-accent px-3 py-1.5 text-sm text-accent-ink hover:opacity-90">
+                        {{ 'dispatcher.queue.assign'|trans }}
+                    </button>
+                </li>
+            {% endfor %}
+        </ul>
+
+        {% set page = this.pagination %}
+        {{ component('ui:pagination', {
+            limit: orders|length,
+            prevUrl: page.prev is null ? null : '#prev',
+            nextUrl: page.next is null ? null : '#next'
+        }) }}
+    {% endif %}
+</div>

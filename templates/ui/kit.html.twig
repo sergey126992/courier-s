@@ -1,0 +1,116 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'ui.kit.title'|trans }}{% endblock %}
+
+{% block body %}
+    <h1 class="text-xl font-semibold text-ink">{{ 'ui.kit.title'|trans }}</h1>
+    <p class="mb-4 text-sm text-ink-muted">{{ 'ui.kit.description'|trans }}</p>
+
+    <div class="grid gap-4 md:grid-cols-2">
+        <section class="flex flex-col gap-3">
+            <h2 class="text-base font-semibold text-ink">{{ 'ui.kit.buttons'|trans }}</h2>
+            <div class="flex flex-wrap gap-2">
+                {{ component('ui:button', { labelKey: 'ui.kit.button_primary' }) }}
+                {{ component('ui:button', { variant: 'secondary', labelKey: 'ui.kit.button_secondary' }) }}
+                {{ component('ui:button', { variant: 'ghost', labelKey: 'ui.kit.button_ghost' }) }}
+                {{ component('ui:button', { variant: 'danger', labelKey: 'ui.kit.button_danger' }) }}
+            </div>
+
+            <h2 class="text-base font-semibold text-ink">{{ 'ui.kit.badges'|trans }}</h2>
+            <div class="flex flex-wrap gap-2">
+                {% for status in ['created', 'assigned', 'accepted', 'picked_up', 'delivered', 'cancelled', 'failed'] %}
+                    {{ component('ui:status_badge', { status: status }) }}
+                {% endfor %}
+            </div>
+
+            <h2 class="text-base font-semibold text-ink">{{ 'ui.kit.alerts'|trans }}</h2>
+            {{ component('ui:alert', { tone: 'info', messageKey: 'ui.kit.alert_info' }) }}
+            {{ component('ui:alert', { tone: 'danger', messageKey: 'ui.kit.alert_danger' }) }}
+            {{ component('ui:loading', {}) }}
+        </section>
+
+        <section class="flex flex-col gap-3">
+            <h2 class="text-base font-semibold text-ink">{{ 'ui.kit.form'|trans }}</h2>
+
+            {{ component('ui:field', {
+                labelKey: 'ui.kit.field_name',
+                name: 'demo-name',
+                hintKey: 'ui.kit.field_hint',
+                required: true,
+                content: component('ui:input', { name: 'demo-name', placeholderKey: 'ui.kit.field_placeholder', required: true, describedBy: 'demo-name-hint' })
+            }) }}
+
+            {{ component('ui:field', {
+                labelKey: 'ui.kit.field_email',
+                name: 'demo-email',
+                error: 'ui.kit.field_error',
+                content: component('ui:input', { name: 'demo-email', type: 'email', invalid: true, describedBy: 'demo-email-error' })
+            }) }}
+
+            {{ component('ui:field', {
+                labelKey: 'ui.kit.field_transport',
+                name: 'demo-transport',
+                content: component('ui:select', { name: 'demo-transport', options: { on_foot: 'transport.on_foot', light: 'transport.light', car: 'transport.car' } })
+            }) }}
+
+            {{ component('ui:field', {
+                labelKey: 'ui.kit.field_comment',
+                name: 'demo-comment',
+                content: component('ui:textarea', { name: 'demo-comment', rows: 3 })
+            }) }}
+
+            {{ component('ui:checkbox', { name: 'demo-agree', labelKey: 'ui.kit.field_agree' }) }}
+
+            {{ component('ui:button', { type: 'submit', labelKey: 'ui.kit.form_submit' }) }}
+        </section>
+
+        <section class="flex flex-col gap-3">
+            <h2 class="text-base font-semibold text-ink">{{ 'ui.kit.card'|trans }}</h2>
+
+            <twig:ui:card titleKey="ui.kit.card_title">
+                <p>{{ 'ui.kit.card_body'|trans }}</p>
+            </twig:ui:card>
+
+            {{ component('ui:empty_state', { titleKey: 'ui.kit.empty_title', descriptionKey: 'ui.kit.empty_description' }) }}
+
+            {{ component('ui:pagination', { limit: 20, prevUrl: null, nextUrl: '#' }) }}
+
+            <h2 class="text-base font-semibold text-ink">{{ 'ui.kit.scroll'|trans }}</h2>
+            <twig:ui:scroll_area maxHeight="sm">
+                <ol class="flex flex-col gap-1 text-xs">
+                    {% for index in 1..20 %}
+                        <li>{{ 'ui.kit.scroll_item'|trans({'%index%': index}) }}</li>
+                    {% endfor %}
+                </ol>
+            </twig:ui:scroll_area>
+        </section>
+
+        <section class="flex flex-col gap-3">
+            <h2 class="text-base font-semibold text-ink">{{ 'ui.kit.tabs'|trans }}</h2>
+            <div data-controller="tabs" data-tabs-active-value="first">
+                {{ component('ui:tabs', { active: 'first', tabs: [
+                    { key: 'first', labelKey: 'ui.kit.tab_first' },
+                    { key: 'second', labelKey: 'ui.kit.tab_second' },
+                ] }) }}
+
+                <div role="tabpanel" id="panel-first" data-tabs-target="panel" data-tab="first" aria-labelledby="tab-first" class="py-3 text-sm text-ink">
+                    {{ 'ui.kit.tab_first_body'|trans }}
+                </div>
+                <div role="tabpanel" id="panel-second" data-tabs-target="panel" data-tab="second" aria-labelledby="tab-second" hidden class="py-3 text-sm text-ink">
+                    {{ 'ui.kit.tab_second_body'|trans }}
+                </div>
+            </div>
+
+            <h2 class="text-base font-semibold text-ink">{{ 'ui.kit.modal'|trans }}</h2>
+            <div data-controller="modal">
+                <button type="button" data-action="click->modal#open" class="rounded-ui-sm bg-accent px-3 py-1.5 text-sm text-accent-ink">
+                    {{ 'ui.kit.modal_open'|trans }}
+                </button>
+
+                <twig:ui:modal id="demo-modal" titleKey="ui.kit.modal_title">
+                    <p class="text-sm text-ink">{{ 'ui.kit.modal_body'|trans }}</p>
+                </twig:ui:modal>
+            </div>
+        </section>
+    </div>
+{% endblock %}

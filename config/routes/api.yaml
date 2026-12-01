@@ -1,0 +1,5 @@
+# Маршруты API: версионированные адреса `/api/v1/...`.
+# Маршрутизация — атрибутами рядом с контроллерами.
+api:
+    resource: '../../src/Infrastructure/Http/Controller/Api/'
+    type: attribute

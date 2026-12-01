@@ -1,0 +1,10 @@
+<section class="rounded-ui border border-line {{ muted ? 'bg-surface-muted' : 'bg-surface' }} shadow-ui">
+    {% if titleKey is not null %}
+        <header class="flex items-center justify-between gap-3 border-b border-line px-4 py-3">
+            <h2 class="text-base font-semibold text-ink">{{ titleKey|trans }}</h2>
+            {{ header|default('')|raw }}
+        </header>
+    {% endif %}
+
+    <div class="px-4 py-3 text-sm text-ink">{% block content %}{{ content|default('')|raw }}{% endblock %}</div>
+</section>

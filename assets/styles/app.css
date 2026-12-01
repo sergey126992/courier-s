@@ -1,0 +1,179 @@
+@import "tailwindcss";
+
+/*
+ * Дизайн-токены интерфейса.
+ *
+ * Все цвета живут здесь и только здесь: шаблоны ссылаются на роли
+ * (`bg-surface`, `text-ink`, `border-line`), а не на палитру Tailwind.
+ * Это даёт две темы из одного набора классов и делает проверку
+ * «нет хардкода цветов в шаблонах» осмысленной.
+ */
+:root {
+    color-scheme: light;
+
+    /* Поверхности */
+    --ui-bg: #f4f6f8;
+    --ui-surface: #ffffff;
+    --ui-surface-muted: #eef1f5;
+    --ui-overlay: rgba(15, 23, 42, 0.48);
+
+    /* Текст и границы */
+    --ui-ink: #16202b;
+    --ui-ink-muted: #5a6a7a;
+    --ui-line: #d3dae2;
+    --ui-line-strong: #a9b6c4;
+
+    /* Акцент и фокус */
+    --ui-accent: #1d4ed8;
+    --ui-accent-ink: #ffffff;
+    --ui-accent-soft: #dbe6ff;
+    --ui-focus: #2563eb;
+
+    /* Семантика */
+    --ui-success: #15794a;
+    --ui-success-soft: #d8f3e3;
+    --ui-warning: #9a5b00;
+    --ui-warning-soft: #fdf0d5;
+    --ui-danger: #b3261e;
+    --ui-danger-soft: #fbe0de;
+    --ui-info: #0f5f8b;
+    --ui-info-soft: #dcedf8;
+
+    /* Статусы заказа и назначения */
+    --ui-status-created: #0f5f8b;
+    --ui-status-created-soft: #dcedf8;
+    --ui-status-assigned: #6d4aff;
+    --ui-status-assigned-soft: #eae4ff;
+    --ui-status-accepted: #0f6d70;
+    --ui-status-accepted-soft: #d6f1f1;
+    --ui-status-picked-up: #8a5a00;
+    --ui-status-picked-up-soft: #fbebd0;
+    --ui-status-delivered: #15794a;
+    --ui-status-delivered-soft: #d8f3e3;
+    --ui-status-cancelled: #6b7280;
+    --ui-status-cancelled-soft: #e8eaf0;
+    --ui-status-failed: #b3261e;
+    --ui-status-failed-soft: #fbe0de;
+
+    /* Геометрия и тени */
+    --ui-radius: 0.75rem;
+    --ui-radius-sm: 0.5rem;
+    --ui-shadow: 0 1px 2px rgba(16, 24, 40, 0.06), 0 8px 24px rgba(16, 24, 40, 0.08);
+}
+
+[data-theme="dark"] {
+    color-scheme: dark;
+
+    --ui-bg: #0d1117;
+    --ui-surface: #161d26;
+    --ui-surface-muted: #1e2733;
+    --ui-overlay: rgba(2, 6, 12, 0.66);
+
+    --ui-ink: #e7edf5;
+    --ui-ink-muted: #9aa9ba;
+    --ui-line: #2b3746;
+    --ui-line-strong: #43536a;
+
+    --ui-accent: #6f9bff;
+    --ui-accent-ink: #08111f;
+    --ui-accent-soft: #1b2b4a;
+    --ui-focus: #8ab4ff;
+
+    --ui-success: #63d29a;
+    --ui-success-soft: #143326;
+    --ui-warning: #e2b25c;
+    --ui-warning-soft: #3a2c11;
+    --ui-danger: #ff8b84;
+    --ui-danger-soft: #3d1b19;
+    --ui-info: #7cc4ea;
+    --ui-info-soft: #142c3a;
+
+    --ui-status-created: #7cc4ea;
+    --ui-status-created-soft: #142c3a;
+    --ui-status-assigned: #b3a1ff;
+    --ui-status-assigned-soft: #251f42;
+    --ui-status-accepted: #6fd3d5;
+    --ui-status-accepted-soft: #123031;
+    --ui-status-picked-up: #e8c079;
+    --ui-status-picked-up-soft: #392c12;
+    --ui-status-delivered: #63d29a;
+    --ui-status-delivered-soft: #143326;
+    --ui-status-cancelled: #9aa9ba;
+    --ui-status-cancelled-soft: #232c38;
+    --ui-status-failed: #ff8b84;
+    --ui-status-failed-soft: #3d1b19;
+
+    --ui-shadow: 0 1px 2px rgba(0, 0, 0, 0.5), 0 12px 28px rgba(0, 0, 0, 0.45);
+}
+
+/*
+ * Tailwind ссылается на токены: палитра приложения — это роли, а не цвета.
+ * `@theme inline` сохраняет var()-подстановку, поэтому переключение темы
+ * меняет все утилиты без пересборки CSS.
+ */
+@theme inline {
+    --color-bg: var(--ui-bg);
+    --color-surface: var(--ui-surface);
+    --color-surface-muted: var(--ui-surface-muted);
+    --color-overlay: var(--ui-overlay);
+    --color-ink: var(--ui-ink);
+    --color-ink-muted: var(--ui-ink-muted);
+    --color-line: var(--ui-line);
+    --color-line-strong: var(--ui-line-strong);
+    --color-accent: var(--ui-accent);
+    --color-accent-ink: var(--ui-accent-ink);
+    --color-accent-soft: var(--ui-accent-soft);
+    --color-focus: var(--ui-focus);
+    --color-success: var(--ui-success);
+    --color-success-soft: var(--ui-success-soft);
+    --color-warning: var(--ui-warning);
+    --color-warning-soft: var(--ui-warning-soft);
+    --color-danger: var(--ui-danger);
+    --color-danger-soft: var(--ui-danger-soft);
+    --color-info: var(--ui-info);
+    --color-info-soft: var(--ui-info-soft);
+    --color-status-created: var(--ui-status-created);
+    --color-status-created-soft: var(--ui-status-created-soft);
+    --color-status-assigned: var(--ui-status-assigned);
+    --color-status-assigned-soft: var(--ui-status-assigned-soft);
+    --color-status-accepted: var(--ui-status-accepted);
+    --color-status-accepted-soft: var(--ui-status-accepted-soft);
+    --color-status-picked-up: var(--ui-status-picked-up);
+    --color-status-picked-up-soft: var(--ui-status-picked-up-soft);
+    --color-status-delivered: var(--ui-status-delivered);
+    --color-status-delivered-soft: var(--ui-status-delivered-soft);
+    --color-status-cancelled: var(--ui-status-cancelled);
+    --color-status-cancelled-soft: var(--ui-status-cancelled-soft);
+    --color-status-failed: var(--ui-status-failed);
+    --color-status-failed-soft: var(--ui-status-failed-soft);
+    --radius-ui: var(--ui-radius);
+    --shadow-ui: var(--ui-shadow);
+}
+
+@layer base {
+    html {
+        background-color: var(--ui-bg);
+        color: var(--ui-ink);
+    }
+
+    body {
+        min-height: 100vh;
+        font-family: ui-sans-serif, system-ui, "Segoe UI", Roboto, sans-serif;
+        line-height: 1.5;
+    }
+
+    /* Видимый фокус обязателен для клавиатуры и не мешает мыши. */
+    :focus-visible {
+        outline: 2px solid var(--ui-focus);
+        outline-offset: 2px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+            animation-duration: 0.01ms !important;
+            transition-duration: 0.01ms !important;
+        }
+    }
+}

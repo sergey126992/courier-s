@@ -1,0 +1,16 @@
+<div role="tablist" aria-label="{{ 'ui.tabs.label'|trans }}" class="flex gap-1 border-b border-line">
+    {% for tab in tabs %}
+        <button
+            type="button"
+            role="tab"
+            id="tab-{{ tab.key }}"
+            data-tabs-target="tab"
+            data-tab="{{ tab.key }}"
+            data-action="click->tabs#choose keydown->tabs#next keydown->tabs#previous"
+            aria-controls="panel-{{ tab.key }}"
+            aria-selected="{{ tab.key == active ? 'true' : 'false' }}"
+            tabindex="{{ tab.key == active ? '0' : '-1' }}"
+            class="rounded-t-ui-sm px-3 py-2 text-sm font-medium text-ink-muted aria-selected:border-b-2 aria-selected:border-accent aria-selected:text-accent"
+        >{{ tab.labelKey|trans }}</button>
+    {% endfor %}
+</div>

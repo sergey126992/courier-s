@@ -1,0 +1,90 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'cabinet.order.title'|trans }} {{ order.number }}{% endblock %}
+
+{% block body %}
+    <div class="mb-3 flex flex-wrap items-center gap-3">
+        <h1 class="text-xl font-semibold text-ink">{{ 'cabinet.order.title'|trans }} {{ order.number }}</h1>
+        {{ component('ui:status_badge', { status: order.status.value }) }}
+    </div>
+
+    <div class="grid gap-4 md:grid-cols-2">
+        <twig:ui:card titleKey="cabinet.order.details">
+            <dl class="grid grid-cols-2 gap-x-3 gap-y-1 text-sm">
+                <dt class="text-ink-muted">{{ 'cabinet.order.pickup'|trans }}</dt>
+                <dd class="text-ink">{{ order.pickupAddress.district }}, {{ order.pickupAddress.street }}, {{ order.pickupAddress.house }}</dd>
+                <dt class="text-ink-muted">{{ 'cabinet.order.dropoff'|trans }}</dt>
+                <dd class="text-ink">{{ order.dropoffAddress.district }}, {{ order.dropoffAddress.street }}, {{ order.dropoffAddress.house }}</dd>
+                <dt class="text-ink-muted">{{ 'cabinet.order.transport'|trans }}</dt>
+                <dd class="text-ink">{{ ('transport.' ~ order.transport.value)|trans }}</dd>
+                <dt class="text-ink-muted">{{ 'cabinet.order.tracking_code'|trans }}</dt>
+                <dd class="text-ink">{{ order.trackingCode.value }}</dd>
+
+                {% if order.parcel is defined %}
+                    <dt class="text-ink-muted">{{ 'cabinet.order.parcel'|trans }}</dt>
+                    <dd class="text-ink">
+                        {{ order.parcel.weightGrams }} {{ 'cabinet.order.grams'|trans }}
+                        {% if order.parcel.dimensions is defined %}
+                            · {{ order.parcel.dimensions.length }}×{{ order.parcel.dimensions.width }}×{{ order.parcel.dimensions.height }}
+                        {% endif %}
+                    </dd>
+                {% endif %}
+
+                {% if order.etaMinutes() is defined %}
+                    <dt class="text-ink-muted">{{ 'cabinet.order.eta'|trans }}</dt>
+                    <dd class="text-ink">{{ order.etaMinutes }} {{ 'cabinet.order.minutes'|trans }}</dd>
+                {% endif %}
+            </dl>
+        </twig:ui:card>
+
+        <section class="rounded-ui border border-line bg-surface shadow-ui">
+            <header class="flex items-center justify-between gap-3 border-b border-line px-4 py-3">
+                <h2 class="text-base font-semibold text-ink">{{ 'notifications.delivery.title'|trans }}</h2>
+            </header>
+            <div class="px-4 py-3 text-sm text-ink">
+            {% if delivery is not null %}
+                <dl class="grid grid-cols-2 gap-x-3 gap-y-1 text-sm">
+                    <dt class="text-ink-muted">{{ 'notifications.delivery.channel'|trans }}</dt>
+                    <dd class="text-ink">{{ ('notifications.delivery.channel_label.' ~ delivery.channel)|trans }}</dd>
+                    <dt class="text-ink-muted">{{ 'notifications.delivery.status'|trans }}</dt>
+                    <dd>{{ component('ui:status_badge', { status: delivery.status, translationKey: 'notifications.delivery.status_label.' ~ delivery.status }) }}</dd>
+                    <dt class="text-ink-muted">{{ 'notifications.delivery.time'|trans }}</dt>
+                    <dd class="text-ink">{{ delivery.occurredAtLabel }}</dd>
+                    {% if delivery.hasError %}
+                        <dt class="text-ink-muted">{{ 'notifications.delivery.error'|trans }}</dt>
+                        <dd class="text-ink">{{ delivery.errorCode }}</dd>
+                    {% endif %}
+                </dl>
+            {% else %}
+                <p class="text-ink-muted">{{ 'notifications.delivery.empty'|trans }}</p>
+            {% endif %}
+            </div>
+        </section>
+
+        <twig:ui:card titleKey="cabinet.order.history">
+            <twig:ui:scroll_area maxHeight="sm" ariaLabelKey="cabinet.order.history">
+                <ol class="flex flex-col gap-1 text-xs">
+                    {% for entry in history %}
+                        <li class="flex items-center gap-2">
+                            <span class="text-ink-muted">{{ entry.occurred_at }}</span>
+                            {{ component('ui:status_badge', { status: entry.to }) }}
+                        </li>
+                    {% endfor %}
+                </ol>
+            </twig:ui:scroll_area>
+        </twig:ui:card>
+    </div>
+
+    <div class="mt-4 flex flex-wrap items-center gap-2">
+        <a href="{{ path('app_cabinet_order', { id: order.id }) }}" class="rounded-ui-sm border border-line px-3 py-1.5 text-sm text-accent hover:bg-accent-soft">
+            {{ 'cabinet.order.refresh'|trans }}
+        </a>
+
+        {% if canCancel %}
+            <form method="post" action="{{ path('app_cabinet_order', { id: order.id }) }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('cancel-order') }}" />
+                {{ component('ui:button', { variant: 'danger', type: 'submit', labelKey: 'cabinet.order.cancel' }) }}
+            </form>
+        {% endif %}
+    </div>
+{% endblock %}

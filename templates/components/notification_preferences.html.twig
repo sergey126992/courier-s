@@ -1,0 +1,127 @@
+<section class="flex flex-col gap-3">
+    <h2 class="text-base font-semibold text-ink">{{ 'notifications.preferences.title'|trans }}</h2>
+    <div class="flex flex-col gap-3" data-loading="addAttribute(aria-busy)">
+        {% if errorKey is not null %}
+            {{ component('ui:alert', { tone: 'danger', messageKey: errorKey }) }}
+        {% endif %}
+
+        {% if statusKey is not null %}
+            {{ component('ui:alert', { tone: 'success', messageKey: statusKey, live: false }) }}
+        {% endif %}
+
+        {% if not available %}
+            <p class="text-sm text-ink-muted">{{ 'notifications.preferences.unavailable_hint'|trans }}</p>
+            <div>
+                <twig:ui:button type="button" labelKey="notifications.preferences.refresh" data-action="live#action" data-live-action-param="refresh" />
+            </div>
+        {% else %}
+            <p class="text-xs text-ink-muted">{{ 'notifications.preferences.notice'|trans }}</p>
+
+            {% if rows is empty %}
+                {{ component('ui:empty_state', {
+                    titleKey: 'notifications.preferences.empty',
+                    descriptionKey: 'notifications.preferences.empty_hint'
+                }) }}
+            {% endif %}
+
+            <ul class="flex flex-col divide-y divide-line">
+                {% for row in rows %}
+                    <li class="flex flex-col gap-2 py-3 md:flex-row md:items-center md:justify-between">
+                        <span class="text-sm font-medium text-ink">{{ this.eventLabelKey(row.event_type)|trans }}</span>
+                        <div class="flex flex-wrap items-center gap-4">
+                            {% for channel in this.channels %}
+                                <twig:ui:checkbox
+                                    name="preference-{{ row.event_type }}-{{ channel }}"
+                                    :labelKey="this.channelLabelKey(channel)"
+                                    :checked="row.channels[channel] ?? false"
+                                    data-action="live#action"
+                                    data-live-action-param="toggleChannel"
+                                    data-live-event-type-param="{{ row.event_type }}"
+                                    data-live-channel-param="{{ channel }}"
+                                />
+                            {% endfor %}
+                        </div>
+                        <span class="text-xs text-ink-muted">{{ this.sourceLabelKey(row.source)|trans }}</span>
+                    </li>
+                {% endfor %}
+            </ul>
+
+            <fieldset class="flex flex-col gap-3 rounded-ui-sm border border-line p-3">
+                <legend class="px-1 text-sm font-medium text-ink">{{ 'notifications.preferences.quiet.title'|trans }}</legend>
+
+                <twig:ui:checkbox
+                    name="quietEnabled"
+                    labelKey="notifications.preferences.quiet.enabled"
+                    :checked="quietEnabled"
+                    data-model="quietEnabled"
+                />
+
+                <div class="grid gap-3 sm:grid-cols-3">
+                    <div class="flex flex-col gap-1">
+                        <label for="quiet-from" class="text-xs font-medium text-ink-muted">{{ 'notifications.preferences.quiet.from'|trans }}</label>
+                        <input
+                            id="quiet-from"
+                            name="quietFrom"
+                            type="time"
+                            value="{{ quietFrom }}"
+                            data-model="quietFrom"
+                            class="rounded-ui-sm border border-line bg-surface px-3 py-2 text-sm text-ink focus-visible:outline-2 focus-visible:outline-offset-2"
+                        />
+                    </div>
+
+                    <div class="flex flex-col gap-1">
+                        <label for="quiet-to" class="text-xs font-medium text-ink-muted">{{ 'notifications.preferences.quiet.to'|trans }}</label>
+                        <input
+                            id="quiet-to"
+                            name="quietTo"
+                            type="time"
+                            value="{{ quietTo }}"
+                            data-model="quietTo"
+                            class="rounded-ui-sm border border-line bg-surface px-3 py-2 text-sm text-ink focus-visible:outline-2 focus-visible:outline-offset-2"
+                        />
+                    </div>
+
+                    <div class="flex flex-col gap-1">
+                        <label for="quiet-timezone" class="text-xs font-medium text-ink-muted">{{ 'notifications.preferences.quiet.timezone'|trans }}</label>
+                        <select
+                            id="quiet-timezone"
+                            name="quietTimezone"
+                            data-model="quietTimezone"
+                            class="rounded-ui-sm border border-line bg-surface px-3 py-2 text-sm text-ink focus-visible:outline-2 focus-visible:outline-offset-2"
+                        >
+                            {% for timezone in this.timezoneOptions %}
+                                <option value="{{ timezone }}" {% if timezone == quietTimezone %}selected{% endif %}>{{ timezone }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+            </fieldset>
+
+            {% if this.hasTelegramChannel %}
+                <div class="flex flex-col gap-2 rounded-ui-sm border border-line p-3">
+                    <p class="text-sm text-ink">
+                        {{ 'notifications.preferences.telegram.title'|trans }}:
+                        {{ ('notifications.preferences.telegram.status_value.' ~ telegramStatus)|trans }}
+                    </p>
+
+                    {% if telegramStatus != 'verified' %}
+                        <div>
+                            <twig:ui:button type="button" labelKey="notifications.preferences.telegram.start" data-action="live#action" data-live-action-param="startTelegram" />
+                        </div>
+                    {% endif %}
+
+                    {% if deepLink is not null %}
+                        <a href="{{ deepLink }}" target="_blank" rel="noopener noreferrer" class="text-sm text-accent hover:underline">{{ 'notifications.preferences.telegram.open'|trans }}</a>
+                        {% if deepLinkExpiresAt is not empty %}
+                            <p class="text-xs text-ink-muted">{{ 'notifications.preferences.telegram.expires'|trans({ '%time%': deepLinkExpiresAt }) }}</p>
+                        {% endif %}
+                    {% endif %}
+                </div>
+            {% endif %}
+
+            <div class="flex justify-end">
+                <twig:ui:button type="button" labelKey="notifications.preferences.save" data-action="live#action" data-live-action-param="save" />
+            </div>
+        {% endif %}
+    </div>
+</section>

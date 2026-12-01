@@ -1,0 +1,33 @@
+<div
+    id="{{ id }}"
+    data-controller="modal"
+    data-modal-open-value="{{ open ? 'true' : 'false' }}"
+    {% if not open %}hidden{% endif %}
+    class="fixed inset-0 z-50 flex items-center justify-center bg-overlay p-4"
+>
+    <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="{{ id }}-title"
+        data-modal-target="dialog"
+        tabindex="-1"
+        class="flex w-full flex-col rounded-ui border border-line bg-surface text-ink shadow-ui {{ this.sizeClasses }} max-h-[80vh]"
+    >
+        <header class="flex items-center justify-between gap-3 border-b border-line px-4 py-3">
+            <h2 id="{{ id }}-title" class="text-base font-semibold">{{ titleKey|trans }}</h2>
+            <button
+                type="button"
+                data-modal-target="close"
+                data-action="click->modal#close"
+                aria-label="{{ 'ui.modal.close'|trans }}"
+                class="rounded-ui-sm px-2 py-1 text-sm text-ink-muted hover:bg-surface-muted"
+            >&times;</button>
+        </header>
+
+        <div class="min-h-0 flex-1 px-4 py-3">
+            <twig:ui:scroll_area maxHeight="lg">
+                {{ content|default('')|raw }}
+            </twig:ui:scroll_area>
+        </div>
+    </div>
+</div>

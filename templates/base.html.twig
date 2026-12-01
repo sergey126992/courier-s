@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="{{ app.request.locale }}">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>{% block title %}{{ 'app.name'|trans }}{% endblock %}</title>
+        {% block stylesheets %}
+            <link rel="stylesheet" href="{{ asset('styles/app.css') }}">
+        {% endblock %}
+        {% block javascripts %}
+            {{ importmap('app') }}
+        {% endblock %}
+    </head>
+    <body class="bg-bg text-ink" data-controller="theme">
+        <header class="border-b border-line bg-surface">
+            <div class="mx-auto flex max-w-6xl flex-wrap items-center gap-4 px-4 py-3">
+                <strong class="text-base text-ink">{{ 'app.name'|trans }}</strong>
+                <nav class="flex flex-wrap items-center gap-3 text-sm">
+                    <a href="{{ path('app_ui_kit') }}" class="text-accent hover:underline">{{ 'nav.ui_kit'|trans }}</a>
+                    {% if is_granted(constant('App\\Domain\\Security\\Permission::ORDER_VIEW')) %}
+                        <a href="{{ path('app_cabinet_orders') }}" class="text-accent hover:underline">{{ 'nav.cabinet'|trans }}</a>
+                    {% endif %}
+                    {% if is_granted(constant('App\\Domain\\Security\\Permission::ORDER_VIEW_ANY')) %}
+                        <a href="{{ path('app_dispatcher_queue') }}" class="text-accent hover:underline">{{ 'nav.dispatcher'|trans }}</a>
+                    {% endif %}
+                    {% if is_granted(constant('App\\Domain\\Security\\Permission::REPORT_VIEW')) %}
+                        <a href="{{ path('app_admin_notifications') }}" class="text-accent hover:underline">{{ 'nav.notifications'|trans }}</a>
+                    {% endif %}
+                    <a href="{{ path('health_check') }}" class="text-accent hover:underline">{{ 'nav.health'|trans }}</a>
+                    {% if app.user %}
+                        <a href="{{ path('app_profile') }}" class="text-accent hover:underline">{{ 'nav.profile'|trans }}</a>
+                        <a href="{{ path('app_logout') }}" class="text-accent hover:underline">{{ 'nav.logout'|trans }}</a>
+                    {% else %}
+                        <a href="{{ path('app_login') }}" class="text-accent hover:underline">{{ 'nav.login'|trans }}</a>
+                        <a href="{{ path('app_register') }}" class="text-accent hover:underline">{{ 'nav.register'|trans }}</a>
+                    {% endif %}
+                </nav>
+
+                <button
+                    type="button"
+                    data-action="click->theme#toggle"
+                    aria-pressed="false"
+                    class="ml-auto rounded-ui-sm border border-line px-3 py-1.5 text-sm text-ink hover:bg-surface-muted"
+                >
+                    <span data-theme-target="label" data-label-light="{{ 'ui.theme.to_dark'|trans }}" data-label-dark="{{ 'ui.theme.to_light'|trans }}">
+                        {{ 'ui.theme.to_dark'|trans }}
+                    </span>
+                </button>
+            </div>
+        </header>
+
+        <main class="mx-auto max-w-6xl px-4 py-6">
+            <div aria-live="polite" class="flex flex-col gap-2">
+                {% for type, messages in app.flashes %}
+                    {% for message in messages %}
+                        {{ component('ui:alert', { tone: type == 'error' ? 'danger' : type, messageKey: message }) }}
+                    {% endfor %}
+                {% endfor %}
+            </div>
+
+            {% block body %}{% endblock %}
+        </main>
+    </body>
+</html>

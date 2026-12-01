@@ -1,0 +1,9 @@
+<div
+    tabindex="0"
+    role="region"
+    aria-label="{{ ariaLabelKey|trans }}"
+    class="overflow-y-auto overscroll-contain rounded-ui-sm border border-line bg-surface {{ this.heightClasses }}"
+    {{ attributes }}
+>
+    <div class="p-3">{% block content %}{{ content|default('')|raw }}{% endblock %}</div>
+</div>

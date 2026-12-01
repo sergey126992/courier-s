@@ -1,0 +1,16 @@
+<div class="flex flex-col gap-1.5">
+    <label for="{{ name }}" class="text-sm font-medium text-ink">
+        {{ labelKey|trans }}
+        {%- if required %} <span aria-hidden="true" class="text-danger">*</span>{% endif -%}
+    </label>
+
+    {{ content|default('')|raw }}
+
+    {% if hintKey is not null %}
+        <p id="{{ name }}-hint" class="text-xs text-ink-muted">{{ hintKey|trans }}</p>
+    {% endif %}
+
+    {% if error is not null %}
+        <p id="{{ name }}-error" role="alert" class="text-xs font-medium text-danger">{{ error|trans }}</p>
+    {% endif %}
+</div>

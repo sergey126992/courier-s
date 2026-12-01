@@ -1,0 +1,71 @@
+# Validation messages (English fallback).
+error:
+    email:
+        required: 'Enter an email.'
+        invalid: 'Invalid email.'
+        length: 'Email is longer than {{ limit }} characters.'
+        already_registered: 'This email is already registered.'
+    password:
+        required: 'Enter a password.'
+        length: 'The password must be at least {{ limit }} characters long.'
+        mismatch: 'The passwords do not match.'
+    name:
+        required: 'Enter a name.'
+        length: 'The name is longer than {{ limit }} characters.'
+    phone:
+        length: 'The phone is longer than {{ limit }} characters.'
+    company:
+        length: 'The company name is longer than {{ limit }} characters.'
+    address:
+        type: 'The address must be an object.'
+        required: 'Specify the address.'
+        district: 'Specify the district.'
+        street: 'Specify the street.'
+        house: 'Specify the house number.'
+    role:
+        forbidden: 'The role cannot be changed through the profile.'
+    coordinates:
+        required: 'Specify the address coordinates.'
+        latitude: 'Latitude must be between -90 and 90.'
+        longitude: 'Longitude must be between -180 and 180.'
+        precision: 'Coordinates are specified with no more than six decimal places.'
+    order:
+        status: 'Unknown order status.'
+        period: 'The period is specified as an ISO 8601 date.'
+        limit: 'The page size must be a positive number.'
+        direction: 'The pagination direction is next or prev.'
+    reset_token:
+        required: 'The link contains no token.'
+    transport:
+        required: 'Specify the transport type.'
+        choice: 'Unknown transport type. Allowed values: on_foot, light, car.'
+    light_kind:
+        required: 'Specify the light transport kind: bicycle, scooter, e_scooter, e_bike.'
+        forbidden: 'A light transport kind is allowed only for the light transport type.'
+        choice: 'Unknown light transport kind. Allowed values: bicycle, scooter, e_scooter, e_bike.'
+    distance:
+        required: 'Specify the delivery distance.'
+        positive: 'The distance must be greater than zero.'
+        precision: 'The distance is specified with no more than two decimal places.'
+    parcel:
+        required: 'Describe the parcel.'
+        weight_required: 'Specify the parcel weight in grams.'
+        weight_type: 'The parcel weight is an integer number of grams.'
+        weight_positive: 'The parcel weight must be greater than zero.'
+        dimensions_required: 'Specify the parcel dimensions.'
+    dimensions:
+        required: 'Specify all parcel dimensions.'
+        type: 'Dimensions are integer numbers of centimeters.'
+        positive: 'Dimensions must be greater than zero.'
+    money:
+        required: 'Specify the amount.'
+        amount_type: 'The amount is an integer number of minor units.'
+        amount_negative: 'The amount cannot be negative.'
+        currency: 'Unknown currency code.'
+    requested_at:
+        format: 'The request time is specified in ISO 8601 format.'
+    paid_parking:
+        type: 'The paid parking flag is a boolean value.'
+    rate_limited: 'Too many attempts. Try again later.'
+    request:
+        unknown_field: 'The field "{{ field }}" is not part of the request contract.'

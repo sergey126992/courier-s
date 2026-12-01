@@ -1,0 +1,55 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'cabinet.orders.title'|trans }}{% endblock %}
+
+{% block body %}
+    <h1 class="text-xl font-semibold text-ink">{{ 'cabinet.orders.title'|trans }}</h1>
+
+    <form method="get" action="{{ path('app_cabinet_orders') }}" class="my-3 flex flex-wrap items-end gap-3">
+        <div class="flex flex-col gap-1">
+            <label for="filter-status" class="text-xs font-medium text-ink-muted">{{ 'cabinet.orders.filter_status'|trans }}</label>
+            <select id="filter-status" name="status" class="rounded-ui-sm border border-line bg-surface px-3 py-2 text-sm text-ink">
+                <option value="">{{ 'cabinet.orders.all_statuses'|trans }}</option>
+                {% for value in ['created', 'assigned', 'accepted', 'picked_up', 'delivered', 'cancelled', 'failed'] %}
+                    <option value="{{ value }}" {% if status == value %}selected{% endif %}>{{ ('order_status.' ~ value)|trans }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="flex flex-col gap-1">
+            <label for="filter-from" class="text-xs font-medium text-ink-muted">{{ 'cabinet.orders.from'|trans }}</label>
+            <input id="filter-from" type="date" name="from" value="{{ from }}" class="rounded-ui-sm border border-line bg-surface px-3 py-2 text-sm text-ink" />
+        </div>
+
+        <div class="flex flex-col gap-1">
+            <label for="filter-to" class="text-xs font-medium text-ink-muted">{{ 'cabinet.orders.to'|trans }}</label>
+            <input id="filter-to" type="date" name="to" value="{{ to }}" class="rounded-ui-sm border border-line bg-surface px-3 py-2 text-sm text-ink" />
+        </div>
+
+        <button type="submit" class="rounded-ui-sm bg-accent px-3 py-2 text-sm text-accent-ink">{{ 'cabinet.orders.apply'|trans }}</button>
+    </form>
+
+    {% if page.items is empty %}
+        {{ component('ui:empty_state', { titleKey: 'cabinet.orders.empty', descriptionKey: 'cabinet.orders.empty_hint' }) }}
+    {% else %}
+        <twig:ui:scroll_area maxHeight="lg" ariaLabelKey="cabinet.orders.title">
+            <ul class="flex flex-col gap-2">
+                {% for item in page.items %}
+                    <li class="flex flex-wrap items-center justify-between gap-3 rounded-ui-sm border border-line bg-surface px-3 py-2">
+                        <a href="{{ path('app_cabinet_order', { id: item.id }) }}" class="text-sm font-semibold text-accent hover:underline">{{ item.number }}</a>
+                        {{ component('ui:status_badge', { status: item.status.value }) }}
+                        <span class="text-xs text-ink-muted">{{ ('transport.' ~ item.transport)|trans }}</span>
+                        <span class="text-sm text-ink">{{ item.priceAmount }} {{ item.priceCurrency }}</span>
+                        <a href="{{ path('app_cabinet_order', { id: item.id }) }}" class="text-xs text-accent hover:underline">{{ 'cabinet.orders.open'|trans }}</a>
+                    </li>
+                {% endfor %}
+            </ul>
+        </twig:ui:scroll_area>
+
+        {{ component('ui:pagination', {
+            limit: page.items|length,
+            prevUrl: prevCursor is null ? null : path('app_cabinet_orders', { status: status, cursor: prevCursor }),
+            nextUrl: nextCursor is null ? null : path('app_cabinet_orders', { status: status, cursor: nextCursor })
+        }) }}
+    {% endif %}
+{% endblock %}

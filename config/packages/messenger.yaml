@@ -1,0 +1,33 @@
+# Внутренняя очередь задач и журнал событий (пункты 25–27 плана).
+#
+# Неудачные сообщения уходят в отдельный транспорт: ничего не теряется, а
+# разбор идёт командами messenger:failed:show/retry/remove.
+framework:
+    messenger:
+        failure_transport: failed
+
+        default_bus: messenger.bus.default
+
+        transports:
+            async: '%env(MESSENGER_TRANSPORT_DSN)%'
+            failed: '%env(MESSENGER_FAILED_TRANSPORT_DSN)%'
+            # Расписание symfony/scheduler: имя совпадает с #[AsSchedule('courier')].
+            scheduler_courier: 'schedule://courier'
+
+        buses:
+            messenger.bus.default:
+                middleware:
+                    # Транзакция вокруг обработчика: падение откатывает всё.
+                    - App\Infrastructure\Messaging\Middleware\DoctrineTransactionMiddleware
+                    # Идемпотентность входящих: повтор не даёт второго эффекта.
+                    - App\Infrastructure\Messaging\Middleware\IdempotencyMiddleware
+                    # correlation_id из сообщения попадает в контекст логов.
+                    - App\Infrastructure\Messaging\Middleware\CorrelationIdMiddleware
+
+        routing:
+            Symfony\Component\Mailer\Messenger\SendEmailMessage: async
+            App\Application\Messaging\Message\PublishOutboxMessages: async
+            App\Application\Messaging\Message\ProcessNotificationOutcome: async
+            App\Application\Messaging\Message\BuildOrderReport: async
+            App\Application\Messaging\Message\SendUserContactChanged: async
+            App\Application\Messaging\Message\PurgeExpiredKeys: async

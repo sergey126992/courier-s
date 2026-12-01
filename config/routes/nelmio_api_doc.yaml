@@ -1,0 +1,11 @@
+# Документация операций записи (Nelmio) и её JSON-спецификация.
+# Страница открывается по адресу /api/v1/docs, спецификация — /api/v1/docs.json.
+app.swagger:
+    path: /api/v1/docs.json
+    methods: GET
+    defaults: { _controller: nelmio_api_doc.controller.swagger }
+
+app.swagger_ui:
+    path: /api/v1/docs
+    methods: GET
+    defaults: { _controller: nelmio_api_doc.controller.swagger_ui }

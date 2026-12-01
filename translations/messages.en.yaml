@@ -1,0 +1,670 @@
+# English fallback: used when the request language is not Russian.
+app:
+    name: 'Courier service'
+
+nav:
+    cabinet: 'My orders'
+    health: 'Service status'
+    login: 'Sign in'
+    register: 'Sign up'
+    logout: 'Sign out'
+    profile: 'My profile'
+    notifications: 'Notification journal'
+
+auth:
+    login:
+        title: 'Sign in to your account'
+        submit: 'Sign in'
+        link_register: 'No account? Sign up'
+        error: 'Wrong email or password.'
+    register:
+        title: 'Sender registration'
+        submit: 'Sign up'
+        link_login: 'Already have an account? Sign in'
+        flash_created: 'Account created. Check your email and sign in.'
+    field:
+        email: 'Email'
+        password: 'Password'
+        password_repeat: 'Repeat password'
+        remember: 'Remember me'
+        name: 'Name'
+        phone: 'Phone'
+        company: 'Company'
+
+password_forgot:
+    title: 'Password recovery'
+    intro: 'Enter the email address of your account.'
+    submit: 'Send the link'
+    link_login: 'Back to sign in'
+    notice: 'If such an account exists, an email with the link has been sent.'
+
+password_reset:
+    title: 'New password'
+    intro: 'Choose a new password.'
+    submit: 'Save password'
+    flash_done: 'Password changed. Sign in with the new one.'
+
+email:
+    verification:
+        subject: 'Confirm your email at the courier service'
+        greeting: 'Hello, %name%!'
+        intro: 'You have registered at the courier service. Confirm your email to use your account.'
+        action: 'Confirm email'
+        footer: 'The link is valid for one day. If you did not register, just ignore this email.'
+    password_reset:
+        subject: 'Password recovery at the courier service'
+        greeting: 'Hello, %name%!'
+        intro: 'You requested a password change. The link is valid for a limited time.'
+        action: 'Set a new password'
+        footer: 'If you did not request a password change, just ignore this email: the password stays the same.'
+
+profile:
+    title: 'My profile'
+    field:
+        role: 'Role'
+    email_not_verified: 'Email is not verified. Profile editing becomes available after confirmation.'
+    edit_available: 'Profile data can be changed through the profile API.'
+
+role:
+    sender: 'Sender'
+    courier: 'Courier'
+    dispatcher: 'Dispatcher'
+    admin: 'Administrator'
+# Ошибки промежуточных слоёв.
+error:
+    cabinet:
+        transport: 'Choose a transport.'
+        distance: 'Enter a positive distance in kilometres.'
+        weight: 'Enter a positive weight in grams.'
+        dimensions: 'Enter positive dimensions in centimetres.'
+        address: 'Fill in the address.'
+        coordinates: 'Enter coordinates within allowed ranges.'
+        requested_at: 'The requested time cannot be in the past.'
+        form_expired: 'The form has expired: open it again.'
+    report:
+        period: 'The date must be ISO 8601 with date and time.'
+        to_before_from: 'The end of the period must be later than the start.'
+        mode: 'Report mode: sync or async.'
+    idempotency_key: 'Provide the Idempotency-Key header: 16 to 64 characters.'
+    latitude:
+        required: 'Latitude is required.'
+        range: 'Latitude must be between −90 and 90.'
+    longitude:
+        required: 'Longitude is required.'
+        range: 'Longitude must be between −180 and 180.'
+    coordinates:
+        precision: 'Coordinates support at most six decimal places.'
+    recorded_at:
+        format: 'Point time must be an ISO 8601 value.'
+    started_at:
+        format: 'Shift start time must be an ISO 8601 value.'
+    zone:
+        length: 'Zone code is limited to 32 characters.'
+    courier_id:
+        uuid: 'Courier id must be a UUID.'
+    strategy:
+        choice: 'Selection rule must be one of the known values.'
+    failure_reason:
+        required: 'Failure reason is required.'
+        choice: 'Reason must be one of the known values.'
+    failure_comment:
+        length: 'Comment is limited to 500 characters.'
+    limit:
+        range: 'Page size must be between 1 and 100.'
+
+problem:
+    unauthorized:
+        title: 'Authentication required'
+        detail: 'A valid access token is required.'
+    token_invalid:
+        title: 'Invalid token'
+        detail: 'The token is corrupted, revoked or belongs to another service. Sign in again.'
+    token_expired:
+        title: 'Token expired'
+        detail: 'Get a new token or sign in again.'
+    access_denied:
+        title: 'Access denied'
+        detail: 'You are not allowed to perform this action.'
+    invalid_credentials:
+        title: 'Invalid credentials'
+        detail: 'Wrong email or password.'
+    email_not_verified:
+        title: 'Email is not verified'
+        detail: 'Confirm your email using the link from the letter first.'
+    invalid_signature:
+        title: 'Invalid link'
+        detail: 'The link is invalid or outdated. Request a new one.'
+    role_change_forbidden:
+        title: 'Action forbidden'
+        detail: 'The role cannot be changed through the profile.'
+    user_not_found:
+        title: 'User not found'
+        detail: 'User not found.'
+    email_already_registered:
+        title: 'Validation failed'
+        detail: 'This email is already registered.'
+    invalid_transport_kind:
+        title: 'Validation failed'
+        detail: 'Light transport kind is invalid.'
+    invalid_locale:
+        title: 'Validation failed'
+        detail: 'Invalid locale.'
+    validation_failed:
+        title: 'Validation failed'
+        detail: 'Check the submitted fields.'
+    rate_limited:
+        title: 'Too many requests'
+        detail: 'Try again later: the rate limit is reached.'
+    route_not_found:
+        title: 'Not found'
+        detail: 'The requested resource was not found.'
+    method_not_allowed:
+        title: 'Method not allowed'
+        detail: 'Another HTTP method is used for this address.'
+    not_found:
+        title: 'Not found'
+        detail: 'The requested resource was not found.'
+    bad_request:
+        title: 'Bad request'
+        detail: 'The request cannot be parsed.'
+    forbidden:
+        title: 'Access denied'
+        detail: 'You are not allowed to perform this action.'
+    report_period_too_long:
+        title: 'Period is too long'
+        detail: 'The report period cannot exceed the allowed number of days.'
+        error: 'The report period cannot exceed the allowed number of days.'
+    report_currency_mismatch:
+        title: 'Currencies in the period differ'
+        detail: 'The period contains orders in another currency, so the report is not built.'
+        error: 'The period contains orders in another currency, so the report is not built.'
+    conflict:
+        title: 'Conflict'
+        detail: 'The action conflicts with the current state.'
+    unsupported_media_type:
+        title: 'Unsupported media type'
+        detail: 'This data format is not supported.'
+    unprocessable_entity:
+        title: 'Validation failed'
+        detail: 'The data failed validation.'
+    service_unavailable:
+        title: 'Service unavailable'
+        detail: 'The service is temporarily unavailable.'
+    parcel_too_heavy_for_transport:
+        title: 'Parcel is too heavy'
+        error: 'The parcel weight exceeds the limit of the selected transport.'
+        detail: 'The parcel weight exceeds the limit of the selected transport.'
+    parcel_outside_delivery_radius:
+        title: 'Address is outside the service area'
+        error: 'The distance exceeds the service radius of the selected transport.'
+        detail: 'The distance exceeds the service radius of the selected transport.'
+    unsupported_transport:
+        title: 'Transport is not supported'
+        error: 'There is no estimation rule for the selected transport.'
+        detail: 'There is no calculation rule for the selected transport.'
+    invalid_money_operation:
+        title: 'Invalid money operation'
+        detail: 'The operation is impossible: the currencies differ.'
+    invalid_parcel:
+        title: 'Invalid parcel'
+        detail: 'Parcel weight and dimensions must be positive.'
+    invalid_distance:
+        title: 'Invalid distance'
+        detail: 'The distance must be non-negative with hundredths of a kilometre.'
+    invalid_delivery_window:
+        title: 'Invalid delivery window'
+        detail: 'The delivery forecast must be positive.'
+    breakdown_mismatch:
+        title: 'Broken price breakdown'
+        detail: 'The breakdown sum does not match the total.'
+    invalid_peak_hour_schedule:
+        title: 'Invalid peak hours'
+        detail: 'A peak hour interval must look like "HH:MM-HH:MM".'
+    address_outside_service_area:
+        title: 'Address is outside the service area'
+        detail: 'The address does not fall into any service zone.'
+    distance_provider_unavailable:
+        title: 'Distance is unavailable'
+        detail: 'The distance provider did not respond. Try again later.'
+    notification_service_unavailable:
+        title: 'The notification service is unavailable'
+        detail: 'Notification preferences are temporarily unavailable. Try again later.'
+    invalid_zone:
+        title: 'Invalid service zone'
+        detail: 'The zone code and name must follow the rules.'
+    invalid_service_area:
+        title: 'Invalid service district'
+        detail: 'A district must reference a zone and have a name.'
+    invalid_polygon:
+        title: 'Invalid boundary'
+        detail: 'A boundary must be a non-degenerate polygon with at least three vertices.'
+    invalid_coordinates:
+        title: 'Invalid coordinates'
+        detail: 'The point coordinates are out of the allowed ranges.'
+    invalid_address:
+        title: 'Invalid address'
+        detail: 'Required address parts cannot be empty.'
+    idempotency_key_conflict:
+        title: 'Idempotency key already used'
+        detail: 'A request with this key was already executed with a different body. Use a new key.'
+    idempotency_key_in_progress:
+        title: 'A request with this key is still running'
+        detail: 'Wait for the previous request with the same key to complete.'
+    requested_at_in_past:
+        title: 'Request time is in the past'
+        detail: 'The request time cannot be in the past beyond the allowed tolerance.'
+    concurrent_modification:
+        title: 'Order was modified concurrently'
+        detail: 'The order state changed. Reload the order and repeat the action.'
+    order_not_found:
+        title: 'Order not found'
+        detail: 'The order was not found.'
+    order_status_transition_not_allowed:
+        title: 'Status transition is not allowed'
+        detail: 'The order cannot be moved to this status from the current one.'
+        error: 'The order cannot be moved to this status from the current one.'
+    order_status_history_is_immutable:
+        title: 'Status history is immutable'
+        detail: 'Status history records cannot be changed or deleted.'
+    order_price_mismatch:
+        title: 'Price does not match the order'
+        detail: 'The fixed price was calculated for another transport.'
+    invalid_transition_author:
+        title: 'Transition author is missing'
+        detail: 'A status transition must have an author.'
+    invalid_tracking_code:
+        title: 'Invalid tracking code'
+        detail: 'The tracking code has a wrong format.'
+    invalid_order_number:
+        title: 'Invalid order number'
+        detail: 'The order number has a wrong format.'
+    internal_error:
+        title: 'Internal server error'
+        detail: 'The request failed. Try again later.'
+    http_error:
+        title: 'Error'
+        detail: 'The request failed.'
+    # Dispatching and courier shifts.
+    courier_shift_already_open:
+        title: 'Shift is already open'
+        detail: 'The courier has an open shift: close it first.'
+    courier_shift_overlap:
+        title: 'Shifts overlap'
+        detail: 'The shift period overlaps another courier shift.'
+    courier_shift_not_open:
+        title: 'Shift is not open'
+        detail: 'The action requires an open courier shift.'
+    courier_inactive:
+        title: 'Courier is unavailable'
+        detail: 'The courier profile is deactivated.'
+    shift_has_active_assignment:
+        title: 'Shift has an active assignment'
+        detail: 'The shift cannot be closed while an assignment is active.'
+    no_courier_available:
+        title: 'No couriers available'
+        detail: 'No suitable courier: check transport, zone and shifts.'
+    courier_not_available:
+        title: 'Courier is unavailable'
+        detail: 'The courier cannot take the order: no shift, inactive profile or already busy.'
+    courier_transport_mismatch:
+        title: 'Courier transport mismatch'
+        detail: 'Courier transport does not match the order transport.'
+        error: 'Courier transport does not match the order transport.'
+    courier_zone_mismatch:
+        title: 'Courier zone mismatch'
+        detail: 'The courier shift is limited to another service zone.'
+        error: 'The courier shift is limited to another service zone.'
+    assignment_not_found:
+        title: 'Assignment not found'
+        detail: 'Assignment not found.'
+    invalid_shift_period:
+        title: 'Invalid shift period'
+        detail: 'Shift start cannot be in the future and end must be after start.'
+        error: 'Shift start cannot be in the future and end must be after start.'
+    shift_zone_not_found:
+        title: 'Zone not found'
+        detail: 'The zone limiting the shift was not found.'
+        error: 'The zone limiting the shift was not found.'
+
+    unknown_selection_strategy:
+        title: 'Selection rule is unavailable'
+        detail: 'The selection rule is not registered in the application.'
+    shift_not_found:
+        title: 'Shift not found'
+        detail: 'Shift not found.'
+    # Tracking: geo points and courier position.
+    tracking_point_out_of_sequence:
+        title: 'Point out of sequence'
+        detail: 'Point time must be later than the previous point of the assignment.'
+        error: 'Point time must be later than the previous point of the assignment.'
+    tracking_point_in_future:
+        title: 'Point time is in the future'
+        detail: 'Point time is ahead of the server clock beyond the allowed tolerance.'
+        error: 'Point time is ahead of the server clock beyond the allowed tolerance.'
+    assignment_not_active:
+        title: 'Assignment is not active'
+        detail: 'The action is available only for assignments in progress: accepted or picked up.'
+        error: 'The assignment is already finished or cancelled.'
+    tracking_points_are_immutable:
+        title: 'Tracking points are immutable'
+        detail: 'Tracking points cannot be modified or deleted: the feed is append-only.'
+# Order status labels for the public tracking page.
+order_status:
+    created: 'Created'
+    assigned: 'Courier assigned'
+    accepted: 'Accepted by courier'
+    picked_up: 'Picked up'
+    delivered: 'Delivered'
+    closed: 'Closed'
+    cancelled: 'Cancelled'
+    failed: 'Delivery failed'
+    # Delivery failure reasons (FR-DSP-148).
+failure_reason:
+    recipient_unavailable: 'Recipient unavailable'
+    recipient_refused: 'Recipient refused'
+    wrong_address: 'Wrong address'
+    access_denied: 'Access denied'
+    other: 'Other reason'
+tracking:
+    public:
+        title: 'Order tracking'
+        eta: 'Expected time'
+        district: 'Delivery district'
+        updated_at: 'Updated'
+        footnote: 'Data refreshes automatically. Address and contacts are not disclosed.'
+
+# Interface building blocks (stage S9).
+transport:
+    on_foot: 'On foot'
+    light: 'Light transport'
+    car: 'Car'
+ui:
+    theme:
+        to_dark: 'Dark theme'
+        to_light: 'Light theme'
+    modal:
+        close: 'Close dialog'
+    pagination:
+        label: 'Pagination'
+        prev: 'Previous'
+        next: 'Next'
+        limit: 'Per page: %limit%'
+    scroll_area:
+        label: 'Scrollable area'
+    loading:
+        label: 'Loading…'
+    tabs:
+        label: 'Sections'
+    kit:
+        title: 'UI kit'
+        description: 'All elements use theme tokens and work in both themes.'
+        buttons: 'Buttons'
+        button_primary: 'Primary action'
+        button_secondary: 'Secondary action'
+        button_ghost: 'Link action'
+        button_danger: 'Dangerous action'
+        badges: 'Statuses'
+        alerts: 'Notifications'
+        alert_info: 'Informational message.'
+        alert_danger: 'Error message.'
+        form: 'Form fields'
+        field_name: 'Name'
+        field_hint: 'Hint under the field'
+        field_placeholder: 'Enter a value'
+        field_email: 'Email'
+        field_error: 'Enter a valid email.'
+        field_transport: 'Transport'
+        field_comment: 'Comment'
+        field_agree: 'I agree to the terms'
+        form_submit: 'Submit'
+        card: 'Cards and states'
+        card_title: 'Card'
+        card_body: 'Card body.'
+        empty_title: 'Nothing here yet'
+        empty_description: 'Content will appear here when data arrives.'
+        scroll: 'Scrolling'
+        scroll_item: 'Row %index%'
+        tabs: 'Tabs and dialog'
+        tab_first: 'First tab'
+        tab_second: 'Second tab'
+        tab_first_body: 'First tab content.'
+        tab_second_body: 'Second tab content.'
+        modal: 'Modal dialog'
+        modal_open: 'Open dialog'
+        modal_title: 'Dialog example'
+        modal_body: 'The dialog keeps its size; only the content scrolls.'
+dispatcher:
+    queue:
+        title: 'Order queue'
+        description: 'The dispatcher sees new orders and assigns a courier without reloading.'
+        filter: 'Status'
+        from: 'From date'
+        to: 'To date'
+        open: 'Order card'
+        all: 'All statuses'
+        refresh: 'Refresh'
+        empty: 'Queue is empty'
+        empty_hint: 'New orders will appear here automatically.'
+        assign: 'Assign courier'
+    order:
+        title: 'Order card'
+        not_found: 'Order not found'
+        number: 'Number'
+        status: 'Status'
+        transport: 'Transport'
+        candidates: 'Show candidates'
+        no_candidates: 'No suitable couriers'
+        assign_auto: 'Assign by rule'
+        assign_courier: 'Assign'
+        reassign: 'Reassign'
+        history: 'Status history'
+notifications:
+    delivery:
+        title: 'Notification delivery'
+        channel: 'Channel'
+        status: 'Status'
+        time: 'Time'
+        error: 'Reason'
+        empty: 'No notifications have been sent for this order yet.'
+        channel_label:
+            email: 'Email'
+            push: 'Push'
+        status_label:
+            sent: 'Sent'
+            failed: 'Failed'
+    preferences:
+        title: 'Notification preferences'
+        notice: 'Preferences live in the notification service: this is what it returned.'
+        unavailable_hint: 'The notification service is unavailable: preferences cannot be changed right now.'
+        empty: 'No event types returned'
+        empty_hint: 'The service returned no preference rows: there is nothing to change yet.'
+        refresh: 'Refresh'
+        save: 'Save'
+        saved: 'Preferences saved.'
+        event: 'Event type'
+        source:
+            user: 'Your setting'
+            default: 'Default'
+            empty: 'No notifications'
+        channel:
+            email: 'Email'
+            push: 'Push'
+            telegram: 'Telegram'
+        quiet:
+            title: 'Quiet hours'
+            enabled: 'Do not notify during quiet hours'
+            from: 'From'
+            to: 'To'
+            timezone: 'Time zone'
+        telegram:
+            title: 'Telegram binding'
+            start: 'Bind Telegram'
+            open: 'Open Telegram'
+            expires: 'The link is valid until %time%.'
+            status_value:
+                absent: 'not bound'
+                pending: 'pending confirmation'
+                verified: 'bound'
+                revoked: 'binding revoked'
+        error:
+            generic: 'The action failed. Please try again later.'
+            unauthenticated: 'Sign in to change notification preferences.'
+            notification_service_unavailable: 'The notification service is unavailable. Please try again later.'
+            preference_invalid_channel: 'This channel is not available for the selected event.'
+            preference_invalid_event_type: 'Unknown event type.'
+            preference_event_type_not_allowed: 'The event type is not available for your role.'
+            preference_invalid_locale: 'The notification locale is not supported.'
+            preference_invalid_quiet_hours: 'Check quiet hours: the format or the window is invalid.'
+            preference_critical_channel_required: 'Email cannot be disabled for this event.'
+            telegram_channel_disabled: 'The Telegram channel is disabled in the notification service.'
+            telegram_binding_absent: 'There is no Telegram binding.'
+            telegram_link_token_invalid: 'The binding link is invalid.'
+            telegram_link_token_expired: 'The binding link has expired: request a new one.'
+    journal:
+        title: 'Notification service journal'
+        description: 'An administrator reads the notification service journal and retries rows.'
+        notice: 'The application keeps no copy of the journal: data comes from the notification service.'
+        region: 'Notification journal'
+        empty: 'No notifications yet'
+        empty_hint: 'The service returned no rows for the selected filters.'
+        attempts: 'Attempts: %count%'
+        column:
+            channel: 'Channel'
+            recipient: 'Recipient'
+            attempts: 'Attempts'
+            time: 'Time'
+        filter:
+            status: 'Status'
+            channel: 'Channel'
+            all_statuses: 'All statuses'
+            all_channels: 'All channels'
+            apply: 'Show'
+        status:
+            created: 'Created'
+            queued: 'Queued'
+            sent: 'Sent'
+            error: 'Error'
+            failed: 'Not delivered'
+        service:
+            ok: 'The notification service is running: the journal and retries are available.'
+            degraded: 'The notification service is degraded: the journal and retries are unavailable.'
+            unavailable: 'The notification service is unavailable: the journal and retries are disabled.'
+            unavailable_hint: 'The page stays open: data appears as soon as the service answers.'
+        retry:
+            label: 'Retry'
+            sent: 'The row is queued again: the service will send it once more.'
+            already_sent: 'The notification is already sent: no retry needed.'
+            not_found: 'The service has no such row: it may have been deleted.'
+            rejected: 'The service rejected the retry: try again later.'
+            service_unavailable: 'The notification service is unavailable: the retry was not performed.'
+    event:
+        order_created: 'Order created'
+        order_assigned: 'Courier assigned'
+        order_picked_up: 'Order picked up'
+        order_delivered: 'Order delivered'
+        order_failed: 'Delivery failed'
+        order_cancelled: 'Order cancelled'
+    channel:
+        email: 'Email'
+        push: 'Push'
+        telegram: 'Telegram'
+address:
+    search:
+        label: 'Address'
+        placeholder: 'Street and house'
+        submit: 'Search'
+        unavailable: 'Address suggestions are not available yet: type the address manually.'
+    value: 'Selected address'
+
+# Sender cabinet (stage S9, point 32).
+cabinet:
+    orders:
+        title: 'My orders'
+        filter_status: 'Status'
+        all_statuses: 'All statuses'
+        from: 'From date'
+        to: 'To date'
+        apply: 'Show'
+        open: 'Open'
+        empty: 'No orders yet'
+        empty_hint: 'Create an order and it will appear here.'
+    order:
+        title: 'Order'
+        details: 'Order details'
+        pickup: 'From'
+        dropoff: 'To'
+        parcel: 'Weight and size'
+        grams: 'g'
+        transport: 'Transport'
+        tracking_code: 'Tracking code'
+        eta: 'Delivery time'
+        minutes: 'min'
+        history: 'Status history'
+        refresh: 'Refresh'
+        cancel: 'Cancel order'
+    estimate:
+        title: 'Price estimate'
+        description: 'Preliminary estimate: price, time and breakdown. Nothing is saved.'
+        form: 'Parameters'
+        result: 'Result'
+        transport: 'Transport'
+        light_kind: 'Light transport kind'
+        kind_any: 'Not specified'
+        distance: 'Distance, km'
+        distance_label: 'Distance'
+        km: 'km'
+        weight: 'Weight, g'
+        length: 'Length, cm'
+        width: 'Width, cm'
+        height: 'Height, cm'
+        parking: 'Paid parking'
+        submit: 'Estimate'
+        price: 'Price'
+        eta: 'Time'
+        minutes: 'min'
+        empty: 'Fill in the parameters and press "Estimate"'
+    tracking:
+        title: 'Order tracking'
+        status: 'Status'
+        eta: 'Remaining'
+        minutes: 'min'
+        points: 'Route points'
+        empty: 'The route has not started yet'
+        empty_hint: 'Points appear when the courier starts moving.'
+        back: 'Back to order'
+    profile:
+        title: 'Profile'
+        form: 'Profile details'
+        current: 'Current details'
+        name: 'Name'
+        phone: 'Phone'
+        company: 'Company'
+        email: 'Email'
+        role: 'Role'
+        verified: 'Email verified'
+        yes: 'yes'
+        no: 'no'
+        save: 'Save'
+        saved: 'Profile updated.'
+    create:
+        title: 'New order'
+        description: 'Addresses, parcel and transport. The idempotency key is generated by the server.'
+        form: 'Order parameters'
+        pickup_district: 'Pickup district'
+        pickup_street: 'Pickup street'
+        pickup_house: 'Pickup house'
+        dropoff_district: 'Dropoff district'
+        dropoff_street: 'Dropoff street'
+        dropoff_house: 'Dropoff house'
+        latitude: 'Latitude'
+        longitude: 'Longitude'
+        weight: 'Weight, g'
+        length: 'Length, cm'
+        width: 'Width, cm'
+        height: 'Height, cm'
+        transport: 'Transport'
+        light_kind: 'Light transport kind'
+        parking: 'Paid parking'
+        submit: 'Create order'
+        back: 'Back to orders'
+        cancelled: 'The order is cancelled.'

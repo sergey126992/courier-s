@@ -1,0 +1,530 @@
+# yaml-language-server: $schema=../vendor/symfony/dependency-injection/Loader/schema/services.schema.json
+
+# This file is the entry point to configure your own services.
+# Files in the packages/ subdirectory configure your dependencies.
+# See also https://symfony.com/doc/current/service_container/import.html
+
+# Put parameters here that don't need to change on each machine where the app is deployed
+# https://symfony.com/doc/current/best_practices.html#use-parameters-for-application-configuration
+parameters:
+
+services:
+    # default configuration for services in *this* file
+    _defaults:
+        autowire: true      # Automatically injects dependencies in your services.
+        autoconfigure: true # Automatically registers your services as commands, event subscribers, etc.
+        bind:
+            # Адрес отправителя писем (значение по умолчанию из .env).
+            $fromAddress: '%env(MAILER_FROM)%'
+
+    # Тег объявлен в конфигурации, а не атрибутом в домене: доменный контракт
+    # остаётся чистым, а регистрация стратегий живёт в DI.
+    _instanceof:
+        App\Domain\Pricing\Contracts\DeliveryEstimateStrategy:
+            tags: ['app.pricing.strategy']
+        # Правила подбора курьера помечаются тегом: набор проверяет и
+        # собирает в ленивый локатор DispatchStrategyPass.
+        App\Domain\Dispatch\Contracts\CourierSelectionStrategy:
+            tags: ['app.dispatch.strategy']
+
+    # makes classes in src/ available to be used as services
+    # this creates a service per class whose id is the fully-qualified class name
+    App\:
+        resource: '../src/'
+
+    # Проверки состояния: соединение Redis создаётся из DSN окружения,
+    # а реализации HealthProbe собираются по тегу в SystemHealthCheck.
+    App\Infrastructure\Redis\RedisConnectionFactory:
+        arguments:
+            $dsn: '%env(REDIS_URL)%'
+
+    App\Infrastructure\Health\Probe\:
+        resource: '../src/Infrastructure/Health/Probe/'
+        tags: ['app.health_probe']
+
+    # Срок жизни ссылки восстановления пароля задаётся конфигурацией `courier:`.
+    App\Application\Identity\RequestPasswordReset:
+        arguments:
+            $tokenTtlSeconds: '%courier.password_reset_ttl%'
+
+    App\Infrastructure\Mail\Identity\PasswordResetMailer:
+        arguments:
+            $linkTtlSeconds: '%courier.password_reset_ttl%'
+
+    # Параметры расчёта по транспорту создаёт CourierExtension из секции `courier.pricing`.
+    App\Infrastructure\Pricing\Strategy\OnFootEstimateStrategy:
+        arguments:
+            $params: '@app.pricing.params.on_foot'
+
+    App\Infrastructure\Pricing\Strategy\LightEstimateStrategy:
+        arguments:
+            $params: '@app.pricing.params.light'
+
+    App\Infrastructure\Pricing\Strategy\CarEstimateStrategy:
+        arguments:
+            $params: '@app.pricing.params.car'
+
+    # Провайдер расстояний: локальный расчёт по прямой с коэффициентом
+    # удлинения, поверх него — декоратор с кэшем и блокировкой (FR-GEO-122…127).
+    App\Infrastructure\Geography\FakeDistanceProvider:
+        arguments:
+            $detourFactor: '%courier.geography.distance.detour_factor%'
+
+    # Публичный, чтобы сервис не вырезался оптимизатором до появления
+    # сценария-потребителя (создание заказа — пункт 18). Публичность алиаса
+    # контракта снята: сценарии получают провайдер через внедрение.
+    App\Infrastructure\Geography\CachedDistanceProvider:
+        arguments:
+            $inner: '@App\Infrastructure\Geography\FakeDistanceProvider'
+            $cache: '@cache.geography_distance'
+            $lockFactory: '@lock.factory'
+            $ttlSeconds: '%courier.geography.distance.cache_ttl%'
+            $precision: '%courier.geography.distance.cache_precision%'
+            $lockWaitSeconds: '%courier.geography.distance.lock_wait_seconds%'
+
+    # Домен и сценарии видят только контракт: реализация — декоратор с кэшем.
+    App\Domain\Geography\Contracts\DistanceProvider:
+        alias: App\Infrastructure\Geography\CachedDistanceProvider
+
+    # Заказы: порты сценариев и их инфраструктурные реализации.
+    App\Application\Order\Port\OrderRepository:
+        alias: App\Infrastructure\Persistence\Doctrine\Repository\Order\DoctrineOrderRepository
+
+    App\Application\Order\Port\OrderStatusTransitions:
+        alias: App\Infrastructure\Workflow\WorkflowOrderStatusTransitions
+
+    App\Application\Order\Port\OrderNumberGenerator:
+        alias: App\Infrastructure\Persistence\Doctrine\OrderNumberSequenceGenerator
+
+    App\Application\Order\Port\OrderStatusHistory:
+        alias: App\Infrastructure\Persistence\Doctrine\Repository\Order\DoctrineOrderStatusHistory
+
+    App\Application\Order\Port\OrderListReader:
+        alias: App\Infrastructure\Persistence\Doctrine\Repository\Order\DoctrineOrderListReader
+
+    App\Application\Order\Port\IdempotencyStorage:
+        alias: App\Infrastructure\Persistence\Doctrine\Repository\Order\DoctrineIdempotencyStorage
+
+    # Отчёт по заказам: агрегаты считает один сводный SQL-запрос (пункт 28).
+    App\Application\Reporting\Port\OrderReportReader:
+        alias: App\Infrastructure\Persistence\Doctrine\Repository\Reporting\DoctrineOrderReportReader
+
+    # История статусов для интерфейса и порты живых компонентов (этап S9).
+    App\Application\Order\Port\OrderTimelineReader:
+        alias: App\Infrastructure\Persistence\Doctrine\Repository\Order\DoctrineOrderTimelineReader
+
+    # Прокси экрана настроек: источник истины — сервис оповещений (пункт 37).
+    App\Application\Notifications\Port\NotificationPreferences:
+        alias: App\Infrastructure\Notifications\PreferencesProxy
+
+    App\Application\Notifications\Port\NotificationChannelBindings:
+        alias: App\Infrastructure\Notifications\ChannelBindingsProxy
+
+    # Журнал администратора: чтение страницы, повтор строки и состояние сервиса
+    # идут через служебный API, своей копии журнала нет (пункт 37).
+    App\Application\Notifications\Port\NotificationJournal:
+        alias: App\Infrastructure\Notifications\NotificationJournalProxy
+
+    App\Application\Notifications\Port\CurrentNotificationUser:
+        alias: App\Infrastructure\Security\SecurityNotificationUser
+
+    # Служебный HTTP-клиент: scoped client с базовым адресом из конфигурации,
+    # токен, таймаут и повторы — тоже из конфигурации, не из литералов.
+    App\Infrastructure\Notifications\NotifierApiClient:
+        arguments:
+            $client: '@courier.notifications.client'
+            $token: '%courier.notifications.api.token%'
+            $timeout: '%courier.notifications.api.timeout%'
+            $retries: '%courier.notifications.api.retries%'
+            $enabled: '%courier.notifications.enabled%'
+
+    App\Application\Geography\Port\AddressDirectory:
+        alias: App\Infrastructure\Geography\StubAddressDirectory
+
+    App\Application\Dispatch\CurrentAuthor:
+        alias: App\Infrastructure\Security\SecurityCurrentAuthor
+
+    # Публикация доменных событий: строка журнала в той же транзакции (пункт 26).
+    App\Domain\Shared\DomainEventDispatcher:
+        alias: App\Infrastructure\Outbox\OutboxDomainEventDispatcher
+
+    # Локатор стратегий подставляет компиляторный проход PricingStrategyPass.
+    App\Application\Pricing\StrategyDeliveryEstimator:
+        arguments:
+            $strategies: !service_locator {}
+
+
+    # Журнал исходящих событий: порт хранилища, имена контрактов и публикатор.
+    App\Application\Outbox\Port\OutboxStore:
+        alias: App\Infrastructure\Outbox\DoctrineOutboxStore
+
+
+    App\Application\Outbox\Port\EventNameResolver:
+        alias: App\Infrastructure\Outbox\MappedEventNameResolver
+
+    App\Application\Outbox\Port\ContractChecker:
+        alias: App\Infrastructure\Notifications\Schema\EventSchemaValidator
+
+    # Полная проверка конверта по общим схемам: каталог из конфигурации, схемы в памяти.
+    App\Infrastructure\Notifications\Schema\EventSchemaValidator:
+        arguments:
+            $contractsPath: '%courier.notifications.contracts_path%'
+
+    # Payload и конверт события по договору v1 (snake_case, ISO-8601, locale из конфигурации).
+    # Идентификаторы переводятся в числовые псевдоидентификаторы портом NotifierIdentifiers.
+    App\Infrastructure\Notifications\EventPayloadFactory:
+        arguments:
+            $locale: '%courier.default_locale%'
+
+    App\Application\Notifications\Port\NotifierIdentifiers:
+        alias: App\Infrastructure\Notifications\NotifierIdResolver
+
+    # Журнал входящих сообщений: повтор обратного события не даёт второго эффекта.
+    App\Application\Outbox\Port\InboxJournal:
+        alias: App\Infrastructure\Outbox\InboxStore
+
+    # Проекция доставки уведомлений: запись идёт от обработчика, читает карточка заказа.
+    App\Application\Notifications\Port\NotificationDeliveryStore:
+        alias: App\Infrastructure\Notifications\Persistence\DoctrineNotificationDeliveryRepository
+
+    App\Application\Notifications\Port\NotificationDeliveryReader:
+        alias: App\Infrastructure\Notifications\Persistence\DoctrineNotificationDeliveryRepository
+
+    # Настройки сервиса оповещений: имена топологии и параметры API из конфигурации.
+    # Числовые значения читаются процессорами env здесь: семантическая конфигурация
+    # расширений не поддерживает `%env(int:…)` в типизированных узлах.
+    App\Infrastructure\Notifications\NotificationSettings:
+        arguments:
+            $amqpUrl: '%courier.notifications.amqp_url%'
+            $exchange: '%courier.notifications.exchange%'
+            $deadLetterExchange: '%courier.notifications.dlx_exchange%'
+            $deadLetterQueue: '%courier.notifications.dlq_queue%'
+            $streams:
+                orders: '%courier.notifications.streams.orders%'
+                contacts: '%courier.notifications.streams.contacts%'
+                notifications: '%courier.notifications.streams.notifications%'
+            $routing: '%courier.notifications.routing%'
+            $publishTimeout: '%env(float:NOTIFICATIONS_PUBLISH_TIMEOUT)%'
+            $reconnectAttempts: '%env(int:NOTIFICATIONS_RECONNECT_ATTEMPTS)%'
+            $reconnectDelayMs: '%env(int:NOTIFICATIONS_RECONNECT_DELAY_MS)%'
+            $contractsPath: '%courier.notifications.contracts_path%'
+            $api:
+                base_url: '%courier.notifications.api.base_url%'
+                token: '%courier.notifications.api.token%'
+                timeout: '%courier.notifications.api.timeout%'
+                retries: '%courier.notifications.api.retries%'
+            $outcomesExchange: '%courier.notifications.outcomes.exchange%'
+            $outcomesQueue: '%courier.notifications.outcomes.queue%'
+            $outcomesBinding: '%courier.notifications.outcomes.binding%'
+            $outcomesPrefetch: '%courier.notifications.outcomes.prefetch%'
+
+    App\Infrastructure\Notifications\Amqp\NotificationRouting:
+        factory: ['App\Infrastructure\Notifications\Amqp\NotificationRouting', 'fromConfig']
+        arguments:
+            $table: '%courier.notifications.routing%'
+
+    App\Infrastructure\Notifications\Amqp\AmqpEventBus:
+        arguments:
+            $settings: '@App\Infrastructure\Notifications\NotificationSettings'
+
+    # Шина событий: RabbitMQ при включённых уведомлениях, заглушка иначе.
+    # Выбор делает эта фабрика по NOTIFICATIONS_ENABLED: имена классов и адрес
+    # брокера живут в конфигурации, а не в коде.
+    App\Infrastructure\Notifications\ConfigurableEventBus:
+        arguments:
+            $enabled: '%env(bool:NOTIFICATIONS_ENABLED)%'
+
+    App\Application\Shared\Port\EventBus:
+        alias: App\Infrastructure\Notifications\ConfigurableEventBus
+
+    App\Infrastructure\Notifications\OutboxPublisher:
+        arguments:
+            $batchSize: '%courier.outbox.batch_size%'
+            $maxAttempts: '%courier.outbox.max_attempts%'
+            $retryBackoffSeconds: '%courier.outbox.retry_backoff_seconds%'
+
+    App\Infrastructure\Outbox\ExpiredRecordsPurger:
+        arguments:
+            $inboxTtlSeconds: '%courier.inbox.ttl%'
+
+    App\Infrastructure\Health\Probe\OutboxHealthProbe:
+        # Тег задаётся явно: определение с аргументами заменяет найденное ресурсом.
+        tags: ['app.health_probe']
+        arguments:
+            $degradedLagSeconds: '%courier.outbox.lag_degraded_seconds%'
+            $failLagSeconds: '%courier.outbox.lag_fail_seconds%'
+
+    # Трекинг: порты ленты геоточек и последних позиций.
+    App\Application\Tracking\Port\TrackingPointRepository:
+        alias: App\Infrastructure\Persistence\Doctrine\Repository\Tracking\DoctrineTrackingPointRepository
+
+    # Последняя позиция кэшируется: чтение идёт на каждый показ трекинга.
+    App\Application\Tracking\Port\PositionStore:
+        alias: App\Infrastructure\Tracking\CachedPositionStore
+
+    App\Infrastructure\Tracking\CachedPositionStore:
+        arguments:
+            $inner: '@App\Infrastructure\Persistence\Doctrine\Repository\Tracking\DoctrinePositionStore'
+            $cache: '@cache.tracking_position'
+            $ttlSeconds: '%courier.tracking.cache_ttl%'
+
+    App\Infrastructure\Persistence\Doctrine\Repository\Tracking\DoctrinePositionStore:
+        arguments:
+            $timezone: '%courier.timezone%'
+
+    App\Application\Tracking\Port\PositionCacheInvalidator:
+        alias: App\Infrastructure\Tracking\TagAwarePositionCacheInvalidator
+
+    App\Infrastructure\Tracking\TagAwarePositionCacheInvalidator:
+        arguments:
+            $cache: '@cache.tracking_position'
+
+    # Публичный трекинг: подписанная ссылка, кэш ответа и инвалидация по статусу.
+    App\Application\Tracking\Port\TrackingLinkIssuer:
+        alias: App\Infrastructure\Tracking\SignedTrackingLinkIssuer
+
+    App\Infrastructure\Tracking\SignedTrackingLinkIssuer:
+        arguments:
+            $ttlHours: '%courier.tracking.link_ttl_hours%'
+
+    App\Application\Tracking\Port\PublicTrackingReader:
+        alias: App\Infrastructure\Tracking\CachedPublicTrackingReader
+
+    App\Infrastructure\Tracking\CachedPublicTrackingReader:
+        arguments:
+            $inner: '@App\Infrastructure\Tracking\DoctrinePublicTrackingReader'
+            $cache: '@cache.public_tracking'
+            $ttlSeconds: '%courier.tracking.public_cache_ttl%'
+
+    App\Infrastructure\Tracking\DoctrinePublicTrackingReader:
+        arguments:
+            $timezone: '%courier.timezone%'
+
+    App\Infrastructure\Tracking\PublicTrackingCacheInvalidator:
+        arguments:
+            $cache: '@cache.public_tracking'
+
+    App\Application\Tracking\Port\TrackingPointReader:
+        alias: App\Infrastructure\Persistence\Doctrine\Repository\Tracking\DoctrineTrackingPointReader
+
+    App\Infrastructure\Persistence\Doctrine\Repository\Tracking\DoctrineTrackingPointReader:
+        arguments:
+            $timezone: '%courier.timezone%'
+
+    # Правила приёма геоточек: допуск «точки из будущего» приходит из конфигурации.
+    App\Domain\Tracking\TrackingRules:
+        arguments:
+            $futureToleranceSeconds: '%courier.tracking.recorded_at_tolerance%'
+
+    # Диспетчеризация: порты смен, профилей, назначений и чтения кандидатов.
+    App\Application\Dispatch\Port\CourierShiftRepository:
+        alias: App\Infrastructure\Persistence\Doctrine\Repository\Dispatch\DoctrineCourierShiftRepository
+
+    App\Application\Dispatch\Port\CourierProfileRepository:
+        alias: App\Infrastructure\Persistence\Doctrine\Repository\Dispatch\DoctrineCourierProfileRepository
+
+    App\Application\Dispatch\Port\AssignmentRepository:
+        alias: App\Infrastructure\Persistence\Doctrine\Repository\Dispatch\DoctrineAssignmentRepository
+
+    App\Application\Dispatch\Port\AssignmentStageTransitions:
+        alias: App\Infrastructure\Workflow\WorkflowAssignmentStageTransitions
+
+    App\Application\Dispatch\Port\AssignmentListReader:
+        alias: App\Infrastructure\Persistence\Doctrine\Repository\Dispatch\DoctrineAssignmentListReader
+
+    App\Infrastructure\Persistence\Doctrine\Repository\Dispatch\DoctrineAssignmentListReader:
+        arguments:
+            $timezone: '%courier.timezone%'
+
+    App\Application\Dispatch\Port\CandidateSourceReader:
+        alias: App\Infrastructure\Persistence\Doctrine\Repository\Dispatch\DoctrineCandidateSourceReader
+
+    # Скорость транспорта для правил подбора берётся из параметров расчёта:
+    # обещанный срок и подбор курьера не расходятся.
+    App\Domain\Dispatch\Contracts\TransportSpeed:
+        alias: App\Infrastructure\Dispatch\TransportSpeedAdapter
+
+    # Локатор правил подбора собирает DispatchStrategyPass по тегу.
+    App\Application\Dispatch\StrategyCourierSelector:
+        arguments:
+            $strategies: !service_locator {}
+
+    # Ограничение частоты: хранилище счётчиков, фабрики лимитов и сборка
+    # ограничителя. Числа и окна берутся из секции `courier.rate_limits`.
+    app.rate_limiter.storage:
+        class: Symfony\Component\RateLimiter\Storage\CacheStorage
+        arguments: ['@cache.rate_limiter']
+
+    limiter.login_ip:
+        class: Symfony\Component\RateLimiter\RateLimiterFactory
+        arguments:
+            - { id: login_ip, policy: fixed_window, limit: '%courier.rate_limits.login_ip.limit%', interval: '%courier.rate_limits.login_ip.interval%' }
+            - '@app.rate_limiter.storage'
+
+    limiter.login_email:
+        class: Symfony\Component\RateLimiter\RateLimiterFactory
+        arguments:
+            - { id: login_email, policy: fixed_window, limit: '%courier.rate_limits.login_email.limit%', interval: '%courier.rate_limits.login_email.interval%' }
+            - '@app.rate_limiter.storage'
+
+    limiter.password_forgot:
+        class: Symfony\Component\RateLimiter\RateLimiterFactory
+        arguments:
+            - { id: password_forgot, policy: fixed_window, limit: '%courier.rate_limits.password_forgot.limit%', interval: '%courier.rate_limits.password_forgot.interval%' }
+            - '@app.rate_limiter.storage'
+
+    limiter.email_resend:
+        class: Symfony\Component\RateLimiter\RateLimiterFactory
+        arguments:
+            - { id: email_resend, policy: fixed_window, limit: '%courier.rate_limits.email_resend.limit%', interval: '%courier.rate_limits.email_resend.interval%' }
+            - '@app.rate_limiter.storage'
+
+    limiter.orders_create:
+        class: Symfony\Component\RateLimiter\RateLimiterFactory
+        arguments:
+            - { id: orders_create, policy: fixed_window, limit: '%courier.rate_limits.orders_create.limit%', interval: '%courier.rate_limits.orders_create.interval%' }
+            - '@app.rate_limiter.storage'
+
+    limiter.tracking_points:
+        class: Symfony\Component\RateLimiter\RateLimiterFactory
+        arguments:
+            - { id: tracking_points, policy: fixed_window, limit: '%courier.rate_limits.tracking_points.limit%', interval: '%courier.rate_limits.tracking_points.interval%' }
+            - '@app.rate_limiter.storage'
+
+    limiter.courier_location:
+        class: Symfony\Component\RateLimiter\RateLimiterFactory
+        arguments:
+            - { id: courier_location, policy: fixed_window, limit: '%courier.rate_limits.courier_location.limit%', interval: '%courier.rate_limits.courier_location.interval%' }
+            - '@app.rate_limiter.storage'
+
+    limiter.public_tracking:
+        class: Symfony\Component\RateLimiter\RateLimiterFactory
+        arguments:
+            - { id: public_tracking, policy: fixed_window, limit: '%courier.rate_limits.public_tracking.limit%', interval: '%courier.rate_limits.public_tracking.interval%' }
+            - '@app.rate_limiter.storage'
+
+    limiter.estimate:
+        class: Symfony\Component\RateLimiter\RateLimiterFactory
+        arguments:
+            - { id: estimate, policy: fixed_window, limit: '%courier.rate_limits.estimate.limit%', interval: '%courier.rate_limits.estimate.interval%' }
+            - '@app.rate_limiter.storage'
+
+    limiter.reports_read:
+        class: Symfony\Component\RateLimiter\RateLimiterFactory
+        arguments:
+            - { id: reports_read, policy: fixed_window, limit: '%courier.rate_limits.reports_read.limit%', interval: '%courier.rate_limits.reports_read.interval%' }
+            - '@app.rate_limiter.storage'
+
+    App\Infrastructure\RateLimiting\FrameworkRateLimiter:
+        arguments:
+            $limiters:
+                login_ip: '@limiter.login_ip'
+                login_email: '@limiter.login_email'
+                password_forgot: '@limiter.password_forgot'
+                email_resend: '@limiter.email_resend'
+                estimate: '@limiter.estimate'
+                orders_create: '@limiter.orders_create'
+                tracking_points: '@limiter.tracking_points'
+                courier_location: '@limiter.courier_location'
+                public_tracking: '@limiter.public_tracking'
+                reports_read: '@limiter.reports_read'
+
+when@test:
+    services:
+        # Порты заказов доступны интеграционным тестам напрямую: публичные
+        # алиасы объявлены только в тестовом окружении и не расширяют
+        # поверхность контейнера в dev и prod.
+        app.test.order_repository:
+            alias: App\Application\Order\Port\OrderRepository
+            public: true
+        app.test.order_status_transitions:
+            alias: App\Application\Order\Port\OrderStatusTransitions
+            public: true
+        app.test.order_number_generator:
+            alias: App\Application\Order\Port\OrderNumberGenerator
+            public: true
+        app.test.order_status_history:
+            alias: App\Application\Order\Port\OrderStatusHistory
+            public: true
+        app.test.order_list_reader:
+            alias: App\Application\Order\Port\OrderListReader
+            public: true
+        app.test.idempotency_storage:
+            alias: App\Application\Order\Port\IdempotencyStorage
+            public: true
+        app.test.domain_event_dispatcher:
+            alias: App\Infrastructure\Outbox\OutboxDomainEventDispatcher
+            public: true
+        app.test.outbox_store:
+            alias: App\Application\Outbox\Port\OutboxStore
+            public: true
+        app.test.event_bus:
+            alias: App\Infrastructure\Notifications\FakeEventBus
+            public: true
+        app.test.inbox_store:
+            alias: App\Infrastructure\Outbox\InboxStore
+            public: true
+        app.test.outbox_publisher:
+            alias: App\Infrastructure\Notifications\OutboxPublisher
+            public: true
+        app.test.notifier_identifiers:
+            alias: App\Application\Notifications\Port\NotifierIdentifiers
+            public: true
+        app.test.record_notification_outcome:
+            alias: App\Application\Notifications\RecordNotificationOutcome
+            public: true
+        app.test.notification_delivery_store:
+            alias: App\Application\Notifications\Port\NotificationDeliveryStore
+            public: true
+        app.test.notification_delivery_reader:
+            alias: App\Application\Notifications\Port\NotificationDeliveryReader
+            public: true
+        app.test.contract_checker:
+            alias: App\Application\Outbox\Port\ContractChecker
+            public: true
+        app.test.lock_factory:
+            alias: lock.factory
+            public: true
+        app.test.clock:
+            alias: App\Application\Shared\Port\Clock
+            public: true
+        app.test.expired_records_purger:
+            alias: App\Infrastructure\Outbox\ExpiredRecordsPurger
+            public: true
+        app.test.courier_shift_repository:
+            alias: App\Application\Dispatch\Port\CourierShiftRepository
+            public: true
+        app.test.courier_profile_repository:
+            alias: App\Application\Dispatch\Port\CourierProfileRepository
+            public: true
+        app.test.assignment_repository:
+            alias: App\Application\Dispatch\Port\AssignmentRepository
+            public: true
+        app.test.candidate_source_reader:
+            alias: App\Application\Dispatch\Port\CandidateSourceReader
+            public: true
+        app.test.strategy_courier_selector:
+            alias: App\Application\Dispatch\StrategyCourierSelector
+            public: true
+        app.test.tracking_point_repository:
+            alias: App\Application\Tracking\Port\TrackingPointRepository
+            public: true
+        app.test.position_store:
+            alias: App\Application\Tracking\Port\PositionStore
+            public: true
+        app.test.assignment_stage_transitions:
+            alias: App\Application\Dispatch\Port\AssignmentStageTransitions
+            public: true
+        app.test.assignment_list_reader:
+            alias: App\Application\Dispatch\Port\AssignmentListReader
+            public: true
+        app.test.public_tracking_reader:
+            alias: App\Application\Tracking\Port\PublicTrackingReader
+            public: true
+        app.test.tracking_link_issuer:
+            alias: App\Application\Tracking\Port\TrackingLinkIssuer
+            public: true
+        # В тестах счётчики лимитов живут в памяти процесса: обычный кэш-пул
+        # сбрасывается между запросами, и лимит никогда бы не сработал.
+        app.rate_limiter.storage:
+            class: Symfony\Component\RateLimiter\Storage\InMemoryStorage

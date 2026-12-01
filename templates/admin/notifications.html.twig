@@ -1,0 +1,94 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'notifications.journal.title'|trans }}{% endblock %}
+
+{% block body %}
+    <div class="flex flex-col gap-4">
+        <header class="flex flex-col gap-1">
+            <h1 class="text-xl font-semibold text-ink">{{ 'notifications.journal.title'|trans }}</h1>
+            <p class="text-sm text-ink-muted">{{ 'notifications.journal.description'|trans }}</p>
+        </header>
+
+        {% if service.available %}
+            {{ component('ui:alert', { tone: 'info', messageKey: 'notifications.journal.service.ok' }) }}
+        {% elseif service.status == 'degraded' %}
+            {{ component('ui:alert', { tone: 'warning', messageKey: 'notifications.journal.service.degraded' }) }}
+        {% else %}
+            {{ component('ui:alert', { tone: 'danger', messageKey: 'notifications.journal.service.unavailable' }) }}
+            <p class="text-sm text-ink-muted">{{ 'notifications.journal.service.unavailable_hint'|trans }}</p>
+        {% endif %}
+
+        <form method="get" action="{{ path('app_admin_notifications') }}" class="flex flex-wrap items-end gap-3">
+            <div class="flex flex-col gap-1">
+                <label for="status" class="text-xs font-medium text-ink-muted">{{ 'notifications.journal.filter.status'|trans }}</label>
+                <twig:ui:select name="status" :value="status" :options="statusOptions" />
+            </div>
+
+            <div class="flex flex-col gap-1">
+                <label for="channel" class="text-xs font-medium text-ink-muted">{{ 'notifications.journal.filter.channel'|trans }}</label>
+                <twig:ui:select name="channel" :value="channel" :options="channelOptions" />
+            </div>
+
+            <twig:ui:button type="submit" variant="secondary" labelKey="notifications.journal.filter.apply" />
+        </form>
+
+        {% if page.isEmpty %}
+            {{ component('ui:empty_state', { titleKey: 'notifications.journal.empty', descriptionKey: 'notifications.journal.empty_hint' }) }}
+        {% else %}
+            <twig:ui:scroll_area maxHeight="lg" ariaLabelKey="notifications.journal.region">
+                <ul class="flex flex-col">
+                    {% for entry in page.entries %}
+                        <li class="flex flex-col gap-2 border-b border-line py-3 last:border-b-0">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="text-sm font-semibold text-ink">#{{ entry.id }}</span>
+                                <span class="text-xs text-ink-muted">{{ entry.eventType }}</span>
+                                {{ component('ui:status_badge', { status: entry.status, translationKey: 'notifications.journal.status.' ~ entry.status }) }}
+                                {% if entry.errorCode is not null %}
+                                    <span class="text-xs text-danger">{{ entry.errorCode }}</span>
+                                {% endif %}
+                            </div>
+
+                            <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-muted">
+                                <span>
+                                    <span class="sr-only">{{ 'notifications.journal.column.channel'|trans }}: </span>
+                                    {{ ('notifications.preferences.channel.' ~ entry.channel)|trans }}
+                                </span>
+                                <span>
+                                    <span class="sr-only">{{ 'notifications.journal.column.recipient'|trans }}: </span>
+                                    {{ ('role.' ~ entry.recipientRole)|trans }} #{{ entry.recipientId }}
+                                </span>
+                                <span>
+                                    <span class="sr-only">{{ 'notifications.journal.column.attempts'|trans }}: </span>
+                                    {{ 'notifications.journal.attempts'|trans({ '%count%': entry.attempts }) }}
+                                </span>
+                                {% if entry.createdAt is not empty %}
+                                    <span>
+                                        <span class="sr-only">{{ 'notifications.journal.column.time'|trans }}: </span>
+                                        {{ entry.createdAt|date('d.m.Y H:i') }}
+                                    </span>
+                                {% endif %}
+                            </div>
+
+                            {% if service.available %}
+                                <form method="post" action="{{ path('app_admin_notifications_retry', { id: entry.id }) }}" class="flex items-center">
+                                    <input type="hidden" name="_token" value="{{ csrf_token('notifications-retry') }}" />
+                                    {% if status is not null %}<input type="hidden" name="status" value="{{ status }}" />{% endif %}
+                                    {% if channel is not null %}<input type="hidden" name="channel" value="{{ channel }}" />{% endif %}
+                                    <twig:ui:button type="submit" variant="secondary" size="sm" labelKey="notifications.journal.retry.label" />
+                                </form>
+                            {% endif %}
+                        </li>
+                    {% endfor %}
+                </ul>
+            </twig:ui:scroll_area>
+
+            {{ component('ui:pagination', {
+                limit: page.entries|length,
+                prevUrl: null,
+                nextUrl: page.nextCursor is null ? null : path('app_admin_notifications', { status: status, channel: channel, cursor: page.nextCursor })
+            }) }}
+        {% endif %}
+
+        <p class="text-xs text-ink-muted">{{ 'notifications.journal.notice'|trans }}</p>
+    </div>
+{% endblock %}

@@ -1,0 +1,29 @@
+# see https://symfony.com/doc/current/reference/configuration/framework.html
+framework:
+    secret: '%env(APP_SECRET)%'
+
+    # Локаль приложения по умолчанию; та же величина задана в секции `courier:`.
+    default_locale: ru
+
+    # Note that the session will be started ONLY if you read or write from it.
+    session: true
+
+    # Служебный API сервиса оповещений: адрес и общие заголовки задаются
+    # конфигурацией, токен подставляет прокси в каждом запросе.
+    http_client:
+        scoped_clients:
+            courier.notifications.client:
+                # Адрес сервиса оповещений берётся из того же env, что и
+                # секция courier.notifications.api (значение по умолчанию — из .env).
+                base_uri: '%env(NOTIFICATIONS_API_BASE_URL)%'
+                headers:
+                    Accept: application/json
+
+    #esi: true
+    #fragments: true
+
+when@test:
+    framework:
+        test: true
+        session:
+            storage_factory_id: session.storage.factory.mock_file

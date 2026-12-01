@@ -1,0 +1,329 @@
+# Окружение courier-s: приложение, nginx, PostgreSQL 18, Redis, воркер,
+# планировщик, перехватчик почты и (профилем) сервис оповещений.
+#
+# Поднять всё:      docker compose up -d --build   (или make up)
+# Остановить:       docker compose down           (или make down)
+#
+# Порты выбраны так, чтобы не конфликтовать с запущенной Laravel-версией:
+#   веб 8090 (у неё 8080), PostgreSQL 5433 (5432), Mailpit 1026/8027 (1025/8025).
+name: courier-s
+
+x-app: &app
+  image: courier-s/app:local
+  build:
+    context: .
+    dockerfile: docker/Dockerfile
+    target: runtime
+  restart: unless-stopped
+  # Docker Desktop на Windows отдаёт примонтированные файлы как root:root 755,
+  # поэтому в dev-окружении процессы идут от root; сам образ по умолчанию — app.
+  user: "0:0"
+  volumes:
+    # Код монтируется как есть. Именованный том для vendor/ не используется:
+    # vendor/ уже лежит на хосте, а на Windows том ломает установку зависимостей.
+    - ./:/app
+    # Общие JSON Schema контрактов Laravel-версии — только для чтения (этап S11).
+    - ../courier/contracts:/app/contracts:ro
+  environment: &app-env
+    APP_ENV: dev
+    APP_DEBUG: "true"
+    APP_URL: http://127.0.0.1:8090
+    APP_LOCALE: ru
+    APP_TIMEZONE: Europe/Moscow
+    # DSN не дублируются здесь: они заданы в .env в расчёте на сеть compose
+    # (pgsql:5432, redis:6379, mailpit:1025), чтобы .env.test тоже работал
+    # внутри контейнера. Для инструментов на хосте используйте .env.local.
+  depends_on:
+    pgsql:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+
+# Общие переменные ролей сервиса оповещений: один образ, различие — аргумент запуска.
+# Имена топологии изолированы префиксом courier_s.: сообщения двух монолитов
+# не смешиваются. Токен и пароли — значения стенда по умолчанию, реальных секретов нет.
+x-notifier-env: &notifier-env
+  NOTIFIER_ENV: development
+  NOTIFIER_HTTP_PORT: "8082"
+  NOTIFIER_DB_DSN: postgres://notifier:${NOTIFIER_DB_PASSWORD:-notifier}@notifier-db:5432/notifier?sslmode=disable
+  NOTIFIER_RABBITMQ_URL: amqp://${NOTIFIER_RABBITMQ_USER:-notifier}:${NOTIFIER_RABBITMQ_PASSWORD:-notifier}@rabbitmq:5672/
+  NOTIFIER_RABBITMQ_VHOST: "/"
+  NOTIFIER_RABBITMQ_EXCHANGE: courier_s.events
+  NOTIFIER_RABBITMQ_DLX_EXCHANGE: courier_s.events.dlx
+  NOTIFIER_RABBITMQ_DLQ_QUEUE: courier_s.notifications.dlq
+  NOTIFIER_RABBITMQ_ORDERS_STREAM: courier_s.events.orders
+  NOTIFIER_RABBITMQ_CONTACTS_STREAM: courier_s.events.contacts
+  NOTIFIER_RABBITMQ_ORDERS_GROUP: courier_s-notifier
+  NOTIFIER_RABBITMQ_CONTACTS_GROUP: courier_s-notifier-contacts
+  # Общие схемы контрактов и служебный токен (значение по умолчанию, не секрет).
+  NOTIFIER_CONTRACTS_DIR: /contracts
+  NOTIFIER_API_TOKEN: ${NOTIFICATIONS_API_TOKEN:-local-service-token}
+  # Демонстрационный режим: каналы отправки и обратные события включены.
+  NOTIFIER_SENDER_ENABLED: "true"
+  NOTIFIER_PUBLISH_REVERSE_EVENTS: "true"
+  # Почта уходит в общий Mailpit, ссылка — на публичную страницу трекинга.
+  NOTIFIER_SMTP_HOST: mailpit
+  NOTIFIER_SMTP_PORT: "1025"
+  NOTIFIER_TRACKING_URL: "http://127.0.0.1:8090/tracking/{tracking_code}"
+  NOTIFIER_LOG_LEVEL: info
+
+services:
+  app:
+    <<: *app
+    command: ["php-fpm"]
+    expose:
+      - "9000"
+    healthcheck:
+      # PHP-FPM слушает только FastCGI, поэтому проверяем сам процесс.
+      # Сквозную проверку зависимостей делает healthcheck nginx через /health.
+      test: ["CMD", "php", "-r", "exit(@fsockopen('127.0.0.1', 9000) ? 0 : 1);"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+      start_period: 20s
+
+  nginx:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    ports:
+      - "8090:80"
+    volumes:
+      # Код только для чтения: nginx отдаёт статику, записывать ему нечего.
+      - ./:/app:ro
+      - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      app:
+        condition: service_healthy
+    healthcheck:
+      # Сквозная проверка: nginx → php-fpm → PostgreSQL/Redis через /health.
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 6
+      start_period: 30s
+
+  pgsql:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: courier_s
+      POSTGRES_USER: courier_s
+      POSTGRES_PASSWORD: courier_s
+    volumes:
+      # PostgreSQL 18 объявляет версионный PGDATA (/var/lib/postgresql/18/docker),
+      # поэтому том подключается к /var/lib/postgresql, а не к .../data.
+      - pgdata:/var/lib/postgresql
+      - ./docker/pgsql/init:/docker-entrypoint-initdb.d:ro
+    ports:
+      # 5432 занят PostgreSQL Laravel-версии, поэтому наружу публикуем только 5433.
+      - "5433:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U courier_s -d courier_s"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 10s
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "no"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 5s
+
+  worker:
+    <<: *app
+    command: ["php", "bin/console", "messenger:consume", "async", "--time-limit=3600", "--memory-limit=256M"]
+    depends_on:
+      # Приложение уже ждёт pgsql и redis, поэтому цепочка не теряется.
+      app:
+        condition: service_healthy
+
+  scheduler:
+    <<: *app
+    command: ["php", "bin/console", "messenger:consume", "scheduler_courier"]
+    depends_on:
+      app:
+        condition: service_healthy
+
+  mailpit:
+    image: axllent/mailpit:latest
+    restart: unless-stopped
+    ports:
+      # 1025 и 8025 заняты Mailpit Laravel-версии; здесь 1026 и 8027.
+      - "1026:1025"
+      - "8027:8025"
+
+  # --- Профиль notifications-s: сервис оповещений courier-notifier ------------
+  # Поднимается только профилем: docker compose --profile notifications-s up -d
+  # (или make notifications-up). Имена топологии и порты отделены от Laravel-версии:
+  # exchange/очереди с префиксом courier_s., порты 5673/15673, 5434 и 8092.
+  rabbitmq:
+    profiles: ["notifications-s"]
+    image: rabbitmq:4-management-alpine
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: ${NOTIFIER_RABBITMQ_USER:-notifier}
+      RABBITMQ_DEFAULT_PASS: ${NOTIFIER_RABBITMQ_PASSWORD:-notifier}
+    ports:
+      # 5672/15672 заняты брокером Laravel-версии: наружу только 5673/15673.
+      - "5673:5672"
+      - "15673:15672"
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
+  notifier-db:
+    profiles: ["notifications-s"]
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: notifier
+      POSTGRES_USER: notifier
+      POSTGRES_PASSWORD: ${NOTIFIER_DB_PASSWORD:-notifier}
+    volumes:
+      # Как и у pgsql: PostgreSQL 18 объявляет версионный PGDATA внутри каталога.
+      - notifier-pgdata:/var/lib/postgresql
+    ports:
+      # 5433 занят базой приложения; база сервиса — 5434.
+      - "5434:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U notifier -d notifier"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 10s
+
+  # Миграции goose: разовый контейнер, повторный запуск безопасен.
+  # Роли сервиса ждут успешного завершения (service_completed_successfully).
+  notifier-migrate:
+    profiles: ["notifications-s"]
+    image: courier-s/notifier:local
+    build:
+      context: ../courier-notifier
+      dockerfile: deploy/Dockerfile
+    restart: "no"
+    command: ["migrate", "up"]
+    environment:
+      <<: *notifier-env
+    volumes:
+      - ../courier/contracts/notifications:/contracts:ro
+    depends_on:
+      notifier-db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
+  # Служебный HTTP-сервер: /health, /ready и /metrics на 8092.
+  notifier-api:
+    profiles: ["notifications-s"]
+    image: courier-s/notifier:local
+    build:
+      context: ../courier-notifier
+      dockerfile: deploy/Dockerfile
+    restart: unless-stopped
+    stop_grace_period: 15s
+    command: ["serve"]
+    ports:
+      - "8092:8082"
+    environment:
+      <<: *notifier-env
+    volumes:
+      - ../courier/contracts/notifications:/contracts:ro
+    depends_on:
+      notifier-db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      notifier-migrate:
+        condition: service_completed_successfully
+      mailpit:
+        condition: service_started
+
+  # Потребитель событий: читает очереди потоков заказов и контактов.
+  notifier-worker:
+    profiles: ["notifications-s"]
+    image: courier-s/notifier:local
+    build:
+      context: ../courier-notifier
+      dockerfile: deploy/Dockerfile
+    restart: unless-stopped
+    stop_grace_period: 15s
+    command: ["consume"]
+    environment:
+      <<: *notifier-env
+    volumes:
+      - ../courier/contracts/notifications:/contracts:ro
+    depends_on:
+      notifier-db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      notifier-migrate:
+        condition: service_completed_successfully
+      mailpit:
+        condition: service_started
+
+  # Планировщик: отправка пачки, публикация Outbox, очистка и снимок метрик.
+  notifier-scheduler:
+    profiles: ["notifications-s"]
+    image: courier-s/notifier:local
+    build:
+      context: ../courier-notifier
+      dockerfile: deploy/Dockerfile
+    restart: unless-stopped
+    stop_grace_period: 15s
+    command: ["scheduler"]
+    environment:
+      <<: *notifier-env
+    volumes:
+      - ../courier/contracts/notifications:/contracts:ro
+    depends_on:
+      notifier-db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      notifier-migrate:
+        condition: service_completed_successfully
+      mailpit:
+        condition: service_started
+
+  # Потребитель обратных событий сервиса (notification.sent/failed) — наш app-образ:
+  # читает durable-очередь `courier_s.events.notifications.courier_s`, проекция
+  # доставки пишется в базу приложения. Healthcheck — живость процесса.
+  notifications-consumer:
+    <<: *app
+    profiles: ["notifications-s"]
+    command: ["php", "bin/console", "notifier:consume-outcomes"]
+    depends_on:
+      pgsql:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      notifier-db:
+        condition: service_healthy
+      notifier-worker:
+        # Образ сервиса не содержит shell, поэтому ждём запуска, а не healthcheck.
+        condition: service_started
+      notifier-migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD-SHELL", "pgrep -f 'notifier:consume-outcomes' >/dev/null"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+volumes:
+  pgdata:
+  rabbitmq-data:
+  notifier-pgdata:

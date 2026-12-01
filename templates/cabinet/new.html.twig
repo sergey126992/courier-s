@@ -1,0 +1,32 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'cabinet.create.title'|trans }}{% endblock %}
+
+{% block body %}
+    <h1 class="text-xl font-semibold text-ink">{{ 'cabinet.create.title'|trans }}</h1>
+    <p class="mb-3 text-sm text-ink-muted">{{ 'cabinet.create.description'|trans }}</p>
+
+    <section class="rounded-ui border border-line bg-surface p-4 shadow-ui">
+        <h2 class="mb-2 text-base font-semibold text-ink">{{ 'cabinet.create.form'|trans }}</h2>
+        {{ form_start(form, { attr: { class: 'flex flex-col gap-3' } }) }}
+            {{ form_widget(form._idempotency_key) }}
+            <div class="grid gap-3 md:grid-cols-2">
+                {% for field in form %}
+                    {% if field.vars.name != '_idempotency_key' %}
+                    <div class="flex flex-col gap-1">
+                        {{ form_label(field) }}
+                        {{ form_widget(field) }}
+                        {% for error in field.vars.errors %}
+                            <p role="alert" class="text-xs font-medium text-danger">{{ error.message|trans }}</p>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                {% endfor %}
+            </div>
+            <div class="flex flex-wrap gap-2">
+                {{ component('ui:button', { type: 'submit', labelKey: 'cabinet.create.submit' }) }}
+                <a href="{{ path('app_cabinet_orders') }}" class="rounded-ui-sm border border-line px-3 py-2 text-sm text-accent hover:bg-accent-soft">{{ 'cabinet.create.back'|trans }}</a>
+            </div>
+        {{ form_end(form) }}
+    </section>
+{% endblock %}

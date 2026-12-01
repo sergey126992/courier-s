@@ -1,0 +1,59 @@
+# Документация операций записи и аутентификации (ADR-0004: запись описывается явно).
+#
+# Страница `/api/v1/docs` и JSON-спецификация строятся по контроллерам, DTO
+# и атрибутам `OpenApi\Attributes`: ручных копий нет. Расхождение с кодом
+# ловит `make docs-check` и шаг сравнения в CI.
+nelmio_api_doc:
+    documentation:
+        info:
+            title: Курьерская служба — операции записи
+            description: |
+                Тонкие контроллеры `/api/v1`: создание и изменение состояния,
+                аутентификация и профиль. Чтение данных описано отдельной
+                спецификацией API Platform на `/api/docs`.
+                Ошибки — `application/problem+json` с машиночитаемым полем `code`.
+            version: 1.0.0
+        components:
+            securitySchemes:
+                bearerAuth:
+                    type: http
+                    scheme: bearer
+                    bearerFormat: JWT
+            schemas:
+                # Единый ответ об ошибке (RFC 7807, ЧТЗ 8.4). Описан один раз,
+                # операции ссылаются на него, а не копируют поля.
+                Problem:
+                    type: object
+                    description: Ошибка в формате `application/problem+json`
+                    required: [type, title, status, detail, instance, code]
+                    properties:
+                        type:
+                            type: string
+                            example: 'https://courier-s.local/problems/validation-failed'
+                        title:
+                            type: string
+                            example: 'Запрос отклонён'
+                        status:
+                            type: integer
+                            example: 422
+                        detail:
+                            type: string
+                            example: 'Не все поля заполнены верно.'
+                        instance:
+                            type: string
+                            example: '/api/v1/orders'
+                        code:
+                            type: string
+                            description: Машиночитаемый код ошибки
+                            example: 'VALIDATION_FAILED'
+                        request_id:
+                            type: string
+                            nullable: true
+                        errors:
+                            type: array
+                            items:
+                                type: object
+                                additionalProperties: true
+    areas: # только операции этого приложения: читающие ресурсы API Platform описываются отдельно
+        path_patterns:
+            - ^/api/v1(?!/docs)

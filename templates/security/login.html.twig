@@ -1,0 +1,30 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'auth.login.title'|trans }}{% endblock %}
+
+{% block body %}
+    <h1>{{ 'auth.login.title'|trans }}</h1>
+
+    {% if error %}
+        <p role="alert" class="rounded-ui border border-danger bg-danger-soft px-3 py-2 text-sm text-danger">{{ 'auth.login.error'|trans }}</p>
+    {% endif %}
+
+    <form method="post" action="{{ path('app_login') }}">
+        <label class="text-sm font-medium text-ink" for="email">{{ 'auth.field.email'|trans }}</label>
+        <input class="w-full rounded-ui-sm border border-line bg-surface px-3 py-2 text-sm text-ink" type="email" id="email" name="email" value="{{ last_username }}" required autocomplete="email" autofocus>
+
+        <label class="text-sm font-medium text-ink" for="password">{{ 'auth.field.password'|trans }}</label>
+        <input class="w-full rounded-ui-sm border border-line bg-surface px-3 py-2 text-sm text-ink" type="password" id="password" name="password" required autocomplete="current-password">
+
+        <label>
+            <input class="w-full rounded-ui-sm border border-line bg-surface px-3 py-2 text-sm text-ink" type="checkbox" name="_remember_me"> {{ 'auth.field.remember'|trans }}
+        </label>
+
+        <input class="w-full rounded-ui-sm border border-line bg-surface px-3 py-2 text-sm text-ink" type="hidden" name="_csrf_token" value="{{ csrf_token('authenticate') }}">
+
+        <button class="mt-2 inline-flex items-center justify-center rounded-ui border border-transparent bg-accent px-4 py-2 text-sm font-medium text-accent-ink hover:opacity-90" type="submit">{{ 'auth.login.submit'|trans }}</button>
+    </form>
+
+    <p><a href="{{ path('app_password_forgot') }}">{{ 'password_forgot.title'|trans }}</a></p>
+    <p><a href="{{ path('app_register') }}">{{ 'auth.login.link_register'|trans }}</a></p>
+{% endblock %}
